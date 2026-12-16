@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en-us">
+
+  <head>
+  <link href="http://gmpg.org/xfn/11" rel="profile">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta http-equiv="content-type" content="text/html; charset=utf-8">
+  <meta name="description" content="Blog for A. E. Kirkpatrick and  Kirkpatrick Computing Services">
+  <meta name="author" content="Arthur E. Kirkpatrick">
+  <meta name="copyright" content="Arthur E. Kirkpatrick, 2018, 2019, 2020, 2021">
+
+  <!-- Enable responsiveness on mobile devices-->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+
+  <title>
+    
+      Part 6: The size of a character object &middot; All my marbles in one place
+    
+  </title>
+
+    <!-- Asychronously-loaded JavaScript -->
+    
+
+  <!-- Google Analytics -->
+  <script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-66576928-4', 'auto');
+  ga('send', 'pageview');
+  </script>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="/public/css/poole.css">
+  <link rel="stylesheet" href="/public/css/syntax.css">
+  <link rel="stylesheet" href="/public/css/hyde.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=PT+Sans:400,400italic,700|Abril+Fatface">
+
+  <!-- Icons -->
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="/public/apple-touch-icon-144-precomposed.png">
+                                 <link rel="shortcut icon" href="/public/favicon.ico">
+
+  <!-- RSS -->
+  <link rel="alternate" type="application/rss+xml" title="RSS" href="/atom.xml">
+
+  <!-- Begin Jekyll SEO tag v2.9.0 -->
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="Part 6: The size of a character object" />
+<meta name="author" content="Ted Kirkpatrick" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="&lt;- Part 5: Relearning basic lessons Part 7: TBA (Not yet published)     Three months into this project, I discovered a major flaw in my data structure for the “modern” implementation. The simple abstractions that made it so simple also concealed a major inefficiency. Does this invalidate the whole design or is the issue irrelevant for the use cases of TeX? And what does it tell us about the potential weaknesses of abstraction?" />
+<meta name="twitter:description" property="og:description" content="&lt;- Part 5: Relearning basic lessons Part 7: TBA (Not yet published)     Three months into this project, I discovered a major flaw in my data structure for the “modern” implementation. The simple abstractions that made it so simple also concealed a major inefficiency. Does this invalidate the whole design or is the issue irrelevant for the use cases of TeX? And what does it tell us about the potential weaknesses of abstraction?" />
+<meta property="og:site_name" content="All my marbles in one place" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-15T00:00:00+00:00" />
+<meta property="article:modified_time" content="2026-12-15T00:00:00+00:00" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Part 6: The size of a character object" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Ted Kirkpatrick"},"dateModified":"2026-12-15T00:00:00+00:00","datePublished":"2026-12-15T00:00:00+00:00","description":"&lt;- Part 5: Relearning basic lessons Part 7: TBA (Not yet published)     Three months into this project, I discovered a major flaw in my data structure for the “modern” implementation. The simple abstractions that made it so simple also concealed a major inefficiency. Does this invalidate the whole design or is the issue irrelevant for the use cases of TeX? And what does it tell us about the potential weaknesses of abstraction?","headline":"Part 6: The size of a character object","mainEntityOfPage":{"@type":"WebPage","@id":"/2026/12/15/size-of-a-character/"},"url":"/2026/12/15/size-of-a-character/"}</script>
+<!-- End Jekyll SEO tag -->
+
+</head>
+
+
+  <body class="theme-base-0c layout-reverse">
+
+    <div class="sidebar">
+  <div class="container sidebar-sticky">
+    <div class="sidebar-about">
+      <h1>
+        <a href="/">
+          All my marbles in one place
+        </a>
+      </h1>
+      <p class="lead">A blog about course design, data display, C++, and Python.  Yes, these are related, at least as I see them.</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="sidebar-nav-item" href="/">Home</a>
+
+      
+
+      
+      
+        
+          
+        
+      
+        
+          
+            <a class="sidebar-nav-item" href="/about/">About</a>
+          
+        
+      
+        
+      
+        
+          
+            <a class="sidebar-nav-item" href="/comment-policy/">Comment policy</a>
+          
+        
+      
+        
+          
+            <a class="sidebar-nav-item" href="/credits/">Credits</a>
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+
+    
+        <div class="sidebar-tags">
+        Tags:<br/>
+        
+	   
+	    <a href="/tag/C++/">C++</a>,
+	  
+        
+	   
+	    <a href="/tag/Python/">Python</a>,
+	  
+        
+	   
+	    <a href="/tag/Course design/">Course design</a>,
+	  
+        
+	   
+	    <a href="/tag/Big data/">Big data</a>,
+	  
+        
+	   
+	    <a href="/tag/Soft skills/">Soft skills</a>,
+	  
+        
+	   
+	    <a href="/tag/Statistics/">Statistics</a>,
+	  
+        
+	   
+	    <a href="/tag/Experimental design/">Experimental design</a>,
+	  
+        
+	   
+	    <a href="/tag/Rhetoric/">Rhetoric</a>,
+	  
+        
+	   
+	    <a href="/tag/Admin/">Admin</a>,
+	  
+        
+	   
+	    <a href="/tag/Distributed systems/">Distributed systems</a>,
+	  
+        
+	  	    
+            <a href="/tag/Programming/">Programming</a>
+          
+        
+	</div>
+      
+
+    </nav>
+
+    <p>&copy; 2026. All rights reserved.</p>
+  </div>
+</div>
+
+
+    <div class="content container">
+      <div class="post">
+  <h1 class="post-title">Part 6: The size of a character object</h1>
+  <span class="post-date">15 Dec 2026
+  
+    <span class="tag-block">Tags: 
+    
+      
+      <a href="/tag/Programming">Programming</a>,
+      
+    
+      
+      <a href="/tag/C++">C++</a>
+      
+    
+    </span>
+  
+  </span>
+  
+  <table>
+  <thead>
+    <tr>
+      <th style="text-align: left"><a href="/2026/12/10/relearning-basic-lessons/">&lt;- Part 5: Relearning basic lessons</a></th>
+      <th style="text-align: right">Part 7: TBA (Not yet published)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Three months into this project, I discovered a major flaw in my
+data structure for the “modern” implementation. The simple abstractions that
+made it so simple also concealed a major inefficiency. Does this invalidate
+the whole design or is the issue irrelevant for the use cases of TeX?
+And what does it tell us about the potential weaknesses of abstraction?</p>
+
+<!--more-->
+
+<h2 id="the-size-of-texs-character-nodes-in-knuths-design">The size of TeX’s character nodes in Knuth’s design</h2>
+
+<p>Let’s start by considering Knuth’s design for TeX, which takes acute care to ensure that an individual character
+node can be represented as a single 4-byte word:</p>
+
+<ul>
+  <li>One byte each to represent the font and character (giving each a range of 256
+possible values) [see TeX Section 134; <a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/boxes.hpp#L46-L50">my reimplementation in C++</a>], and</li>
+  <li>Two bytes to point to the next object [see TeX Section 115;
+<a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/basic_memory.hpp#L127">my reimplementation in C++</a>].</li>
+</ul>
+
+<p>An equally important choice is what is <em>not</em> encoded in a character node: no
+indications of the node’s type or size. Now none of TeX’s nodes include their size;
+the caller, who knows the node type, specifies the size whenever
+a node is allocated or deallocated. However, every other node type does include
+a byte encoding its type [see TeX Section 133;
+<a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/boxes.hpp#L43">my reimplementation in C++</a>].</p>
+
+<p>Character nodes are distinguished from other nodes not by a type but by
+the value of their pointer. As described in Section 116, the
+<em>mem</em> array is divided into two zones, separated by <em>hi_mem_min</em>.
+Nodes above that location are all one-word character nodes, while
+nodes below that are multi-word nodes whose type is indicated by a <em>type</em>
+byte, which also implies their size.</p>
+
+<p>As a result of these careful choices, a character and its font can be represented
+in just two bytes, with just two bytes of additional overhead for
+maintaining its location in a singly-linked list. This is the absolute
+minimum in which it could be represented.</p>
+
+<h2 id="the-size-of-character-nodes-in-my-modern-reimplementation">The size of character nodes in my “modern” reimplementation</h2>
+
+<p>Now consider the size of a <code class="language-plaintext highlighter-rouge">CharNode</code> in my “modern”
+reimplementation. Here are the relevant parts of
+the declarations:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>// From box_types.hpp
+
+class Node {
+public:
+   ...
+  virtual ~Node() = default;
+  ...
+private:
+    std::unique_ptr&lt;Node&gt; m_link;
+};
+
+// With char as base class, a Font takes one byte
+enum class Font : char {
+   default_font,
+};
+
+// From box_classes.hpp
+
+class CharNode : public Node {
+    ...
+private:
+    Font m_font;
+    char m_char;
+};
+</code></pre></div></div>
+
+<p>The semantic content of the type, the font and character, require
+the same space as TeX’s design, just two bytes in total. But how much additional
+space is required by this design?</p>
+
+<p>A <code class="language-plaintext highlighter-rouge">std::unique_ptr</code> takes exactly as much space as a bare pointer
+in the underlying architecture, which in this case is eight bytes.
+In addition, if a class has one or more virtual functions, such
+as the virtual destructor <code class="language-plaintext highlighter-rouge">~Node()</code>, an eight-byte pointer
+is required to point to the virtual function table.
+Finally, a type’s length is padded to meet its alignment
+requirements. Because pointers have to be eight-byte aligned,
+the type is padded with six bytes to end on that
+alignment.</p>
+
+<p>Adding all the above, we get a size of … 24 bytes. Yes,
+this design wraps 2 bytes of actual data inside 22 bytes of
+overhead. Yikes!</p>
+
+<h2 id="the-argument-against-this-design">The argument against this design</h2>
+
+<p>The critique of this design is straightforward: Spending 22
+bytes of overhead to contain a list of 2-byte values is profligate.
+There simply has to be a better way and of course Knuth
+demonstrated one 40 years ago.</p>
+
+<h2 id="the-arguments-in-favour-of-this-design">The arguments in favour of this design</h2>
+
+<p>Although the above critique of this design is incontrovertible, we can still find
+some design strengths .</p>
+
+<p>First, it is far simpler than the original. Where merely
+reimplementing the original design took days and many
+test cases, this design arose straightforwardly from
+the requirements and only took an hour or so to write.
+It is also straightforward to read, following widely-
+used design patterns.</p>
+
+<p>Second, it is much easier to expand because it separates
+the data structure book-keeping from the content. We can
+easily increase the range of possible fonts or characters
+by specifying a larger datatype and recompiling. This
+would not be nearly so easy in the original TeX design,
+which would require substantial refactoring.</p>
+
+<p>Increasing the range of characters beyond the 256 afforded by
+a single byte is demonstrably useful in the contemporary world
+of Unicode character sets. Extending the original TeX data
+structures to accommodate <a href="https://en.wikipedia.org/wiki/UTF-8">UTF-8</a> input has led to
+some awkward compromises in the code.</p>
+
+<p>In the modern design, increases in the representations of the font or character
+can be taken from the current padding without increasing total
+object size. We could increase both to four-byte values, large
+enough to store distinct identities for every font ever created
+and store characters directly in <a href="https://en.wikipedia.org/wiki/UTF-32">UTF-32</a>,
+while still fitting in 24 bytes. Such a change would improve our
+ratio to 16 bytes of overhead for 8 bytes of data.</p>
+
+<p>Third, the largest share of the overhead, the 16 bytes for two
+pointers, is a consequence of overall architectural decisions
+far beyond the scope of a text formatter. Applications
+such as video editing, with their gigabytes of data, favour
+the adoption of 8-byte pointers. In contrast, TeX will
+typically only need to keep a few pages’ worth of text
+in memory, freeing a page’s representation as soon as
+its has been completely formatted. At most it will have
+a few thousand characters in memory at a time, a size
+that would have been easily handled by 2-byte pointers. It’s not entirely glib
+to claim that our large overhead is just another consequence
+of the industry’s pivot from text to video.</p>
+
+<p>Finally, the modern implementation is fully type-safe, whereas the
+original has no type checking. This is a real benefit, especially for larger
+code bases and team programming.</p>
+
+<p>Yet all the above feel more like rationalizations than reasons.
+Even taking them all into account, the critique stings.</p>
+
+<h2 id="the-dangers-of-designing-with-abstractions">The dangers of designing with abstractions</h2>
+
+<p>There is a larger lesson here. Because he was working directly at the level of
+machine representation, Knuth retained a focus on the size and cost
+of every decision. It was no accident that his characters consume the
+smallest possible space.</p>
+
+<p>For my part, because I was designing through the abstractions of an
+object hierarchy and runtime memory implementation, I could go three
+months before realizing the cost entailed by those abstractions.
+As noted in the design strengths above, this isn’t entirely a
+failing, as the gain in clarity may be worth the cost. But it
+is a risk that developers must keep in mind whenever designing
+at an abstract level.</p>
+
+<h2 id="next-steps">Next steps</h2>
+
+<p>For now, I am going to retain this design, inefficient as it is.
+In the next two posts, I want to highlight how one of my favourite
+features of C++ can improve the implementation. Once that is
+complete, I will consider how we might evolve the design to
+reduce the size of a character. This is a further strength
+of abstractions, that they are a start, not an end in
+themselves, and can be refined into more efficient form
+once the overall design is accepted.</p>
+
+
+</div>
+
+
+
+
+<div id="disqus_thread"></div>
+<script>
+
+var disqus_config = function () {
+this.page.url = "http://kirkpatricktech.com/2026/12/15/size-of-a-character/";
+//this.page.identifier = "/2026/12/15/size-of-a-character";
+};
+
+(function() { // DON'T EDIT BELOW THIS LINE
+var d = document, s = d.createElement('script');
+s.src = 'https://kirkpatricktech-com.disqus.com/embed.js';
+s.setAttribute('data-timestamp', +new Date());
+(d.head || d.body).appendChild(s);
+})();
+</script>
+<noscript>Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
+
+    </div>
+
+  </body>
+</html>

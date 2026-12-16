@@ -52,15 +52,13 @@
 <meta property="og:locale" content="en_US" />
 <meta name="description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
 <meta name="twitter:description" property="og:description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
-<link rel="canonical" href="http://0.0.0.0:5000/" />
-<meta property="og:url" content="http://0.0.0.0:5000/" />
 <meta property="og:site_name" content="All my marbles in one place" />
 <meta property="og:type" content="website" />
-<link rel="next" href="http://0.0.0.0:5000/page2" />
+<link rel="next" href="/page2" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Home" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","name":"All my marbles in one place","url":"http://0.0.0.0:5000/"}</script>
+{"@context":"https://schema.org","@type":"WebSite","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","name":"All my marbles in one place","url":"/"}</script>
 <!-- End Jekyll SEO tag -->
 
 </head>
@@ -107,6 +105,10 @@
         
           
             <a class="sidebar-nav-item" href="/credits/">Credits</a>
+          
+        
+      
+        
           
         
       
@@ -274,6 +276,152 @@
   
   <div class="post">
     <h1 class="post-title">
+      <a href="/2026/12/15/size-of-a-character/">
+        Part 6: The size of a character object
+      </a>
+    </h1>
+    
+    <span class="post-date">15 Dec 2026
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Programming">Programming</a>,
+        
+      
+        
+        <a href="/tag/C++">C++</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <table>
+  <thead>
+    <tr>
+      <th style="text-align: left"><a href="/2026/12/10/relearning-basic-lessons/">&lt;- Part 5: Relearning basic lessons</a></th>
+      <th style="text-align: right">Part 7: TBA (Not yet published)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Three months into this project, I discovered a major flaw in my
+data structure for the “modern” implementation. The simple abstractions that
+made it so simple also concealed a major inefficiency. Does this invalidate
+the whole design or is the issue irrelevant for the use cases of TeX?
+And what does it tell us about the potential weaknesses of abstraction?</p>
+
+ <a href="/2026/12/15/size-of-a-character/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2026/12/10/relearning-basic-lessons/">
+        Part 5: Relearning basic lessons about trees
+      </a>
+    </h1>
+    
+    <span class="post-date">10 Dec 2026
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Programming">Programming</a>,
+        
+      
+        
+        <a href="/tag/C++">C++</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <table>
+  <thead>
+    <tr>
+      <th style="text-align: left"><a href="/2026/11/30/first-benchmarks/">&lt;- Part 4: First benchmarks</a></th>
+      <th style="text-align: right"><a href="/2026/12/15/size-of-a-character/">Part 6: The size of a character object -&gt; </a></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>And now we come to the embarrassing post. It’s time to admit that:</p>
+
+<ul>
+  <li>For his part, Don Knuth understood his data so well that the simplicity of his
+algorithm obscured its cleverness.</li>
+  <li>For my part, I had forgotten some basic lessons of second-year data structures.</li>
+</ul>
+
+<p>Both admissions arose from answering, “How do we minimize stack usage when traversing
+the TeX page data structure?”
+Let’s dive in.</p>
+
+ <a href="/2026/12/10/relearning-basic-lessons/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2026/11/30/first-benchmarks/">
+        Part 4: First benchmarks
+      </a>
+    </h1>
+    
+    <span class="post-date">30 Nov 2026
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Programming">Programming</a>,
+        
+      
+        
+        <a href="/tag/C++">C++</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <table>
+  <thead>
+    <tr>
+      <th style="text-align: left"><a href="/2026/11/17/benchmark-harness/">&lt;- Part 3: Building the benchmark harness</a></th>
+      <th style="text-align: right"><a href="/2026/12/10/relearning-basic-lessons/">Part 5: Relearning basic lessons -&gt;</a></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Now that we have a harness to systematically capture our results for later analysis,
+we can begin comparing the performance of an implementation of TeX’s data structures
+in the original, 1980’s C style, with that of an implementation in modern C++ style.
+It turns out that even casually-designed benchmarks can contribute useful results.</p>
+
+ <a href="/2026/11/30/first-benchmarks/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
       <a href="/2026/11/17/benchmark-harness/">
         Part 3: Building the benchmark harness
       </a>
@@ -299,7 +447,7 @@
   <thead>
     <tr>
       <th style="text-align: left"><a href="/2026/09/28/reimplementing-the-tex-data-structures/">&lt;- Part 2: Reimplementing the TeX data structures in C++</a></th>
-      <th style="text-align: right">Part 4: Running the benchmarks -&gt; (Not yet published)</th>
+      <th style="text-align: right"><a href="/2026/11/30/first-benchmarks/">Part 4: The first benchmarks -&gt;</a></th>
     </tr>
   </thead>
   <tbody>
@@ -309,6 +457,8 @@
     </tr>
   </tbody>
 </table>
+
+<p><strong>Updated Dec. 10, 2026:</strong> Added description of new <code class="language-plaintext highlighter-rouge">warnings</code> column to CSV file.</p>
 
 <p>Benchmarks purport to give generalizable results. We don’t really care that one
 specific run, of a specific program, on a specific machine configuration,
@@ -371,118 +521,6 @@ While he did his best, the resulting code is obscure compared to how we would
 implement this design using modern language facilities.</p>
 
  <a href="/2026/09/28/reimplementing-the-tex-data-structures/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2026/09/03/reading-tex-the-program/">
-        Reading "TeX: The Program" in 2026
-      </a>
-    </h1>
-    
-    <span class="post-date">03 Sep 2026
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/Programming">Programming</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <table>
-  <thead>
-    <tr>
-      <th style="text-align: left">[Start of series]</th>
-      <th style="text-align: right"><a href="/2026/09/28/reimplementing-the-tex-data-structures/">Part 2: Reimplementing the TeX data structures in C++ -&gt;</a></th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td style="text-align: left"> </td>
-      <td style="text-align: right"> </td>
-    </tr>
-  </tbody>
-</table>
-
-<p>According to the order slip tucked into my copy, I ordered <em>TeX: The
-Program</em> on June 5, 1986. For four decades as I moved through two countries and nine mailing
-addresses, that book lived in boxes and
-bookshelves. I took it out several times, intending to read it, each
-time setting it aside because I wanted to understand <em>TeX</em>’s syntax
-first. So I took down its companion volume, <em>The TeXbook</em>, read
-a few chapters in, set that aside and never returned to either one.</p>
-
- <a href="/2026/09/03/reading-tex-the-program/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2021/09/02/averages-of-percentiles/">
-        How much information is retained in an average of percentiles?
-      </a>
-    </h1>
-    
-    <span class="post-date">02 Sep 2021
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/Distributed systems">Distributed systems</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>Experienced performance analysts caution against taking averages of
-percentiles. Gil Tene’s famous 2015 Strange Loop talk,
-<a href="https://www.youtube.com/watch?v=lJ8ydIuPFeU?&quot;start=482">“How NOT to Measure Latency”</a>,
-features the tip, “You can’t average percentiles. Period.” (at
-9:15). Tene offers a brief example using the 100th percentile, the
-maximum, but does not provide many details. You might think this is
-enough—simply never average percentiles and you’re safe, right? But
-as Baron Schwartz points out,
-<a href="https://orangematter.solarwinds.com/2016/11/18/why-percentiles-dont-work-the-way-you-think/">the metric pipeline probably averages metrics before you see them</a>,
-and even displaying metrics as pixels on the screen is a form of
-averaging. Why is it so bad to average percentiles and how
-much information does the result retain, if any at all?</p>
- <a href="/2021/09/02/averages-of-percentiles/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2021/07/10/outpost-vs-region-at-customer/">
-        AWS Outpost vs. Oracle Region @ Customer: How do they differ?
-      </a>
-    </h1>
-    
-    <span class="post-date">10 Jul 2021
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/Distributed systems">Distributed systems</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>Cloud vendors are rolling out products that place proprietary
-hardware in customer’s datacentres, delivering a selection of the
-vendor’s cloud services from the customer’s datacentre. These new
-products require a rethinking of current guidelines regarding
-tradeoffs between data residency, latency, and failure tolerance. As a
-start towards this, I compare two specific products,
-<a href="https://aws.amazon.com/outposts/">Amazon Outpost in 42U rack form factor</a>
-and
-<a href="https://www.oracle.com/cloud/cloud-at-customer/">Oracle Dedicated Region Cloud @ Customer</a>,
-according to these criteria. What do these comparisons tell us about
-the new possibilities such products create?</p>
- <a href="/2021/07/10/outpost-vs-region-at-customer/">more ...</a>
   </div>
   
 </div>

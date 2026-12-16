@@ -50,10 +50,8 @@
 <meta property="og:title" content="Part 3: Building the benchmark harness" />
 <meta name="author" content="Ted Kirkpatrick" />
 <meta property="og:locale" content="en_US" />
-<meta name="description" content="&lt;- Part 2: Reimplementing the TeX data structures in C++ Part 4: Running the benchmarks -&gt; (Not yet published)     Benchmarks purport to give generalizable results. We don’t really care that one specific run, of a specific program, on a specific machine configuration, took a specified time. We care what that might indicate more generally. For a benchmark to provide useful generalizations, its conditions must be accurately recorded. In my experience, recording the run conditions is surprisingly difficult. Just recording the timing results isn’t informative. What optimization level did I compile the program with? And was every file compiled…" />
-<meta name="twitter:description" property="og:description" content="&lt;- Part 2: Reimplementing the TeX data structures in C++ Part 4: Running the benchmarks -&gt; (Not yet published)     Benchmarks purport to give generalizable results. We don’t really care that one specific run, of a specific program, on a specific machine configuration, took a specified time. We care what that might indicate more generally. For a benchmark to provide useful generalizations, its conditions must be accurately recorded. In my experience, recording the run conditions is surprisingly difficult. Just recording the timing results isn’t informative. What optimization level did I compile the program with? And was every file compiled…" />
-<link rel="canonical" href="http://0.0.0.0:5000/2026/11/17/benchmark-harness/" />
-<meta property="og:url" content="http://0.0.0.0:5000/2026/11/17/benchmark-harness/" />
+<meta name="description" content="&lt;- Part 2: Reimplementing the TeX data structures in C++ Part 4: The first benchmarks -&gt;     Updated Dec. 10, 2026: Added description of new warnings column to CSV file. Benchmarks purport to give generalizable results. We don’t really care that one specific run, of a specific program, on a specific machine configuration, took a specified time. We care what that might indicate more generally. For a benchmark to provide useful generalizations, its conditions must be accurately recorded. In my experience, recording the run conditions is surprisingly difficult. Just recording the timing results isn’t informative. What optimization level did…" />
+<meta name="twitter:description" property="og:description" content="&lt;- Part 2: Reimplementing the TeX data structures in C++ Part 4: The first benchmarks -&gt;     Updated Dec. 10, 2026: Added description of new warnings column to CSV file. Benchmarks purport to give generalizable results. We don’t really care that one specific run, of a specific program, on a specific machine configuration, took a specified time. We care what that might indicate more generally. For a benchmark to provide useful generalizations, its conditions must be accurately recorded. In my experience, recording the run conditions is surprisingly difficult. Just recording the timing results isn’t informative. What optimization level did…" />
 <meta property="og:site_name" content="All my marbles in one place" />
 <meta property="og:type" content="article" />
 <meta property="article:published_time" content="2026-11-17T00:00:00+00:00" />
@@ -61,7 +59,7 @@
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Part 3: Building the benchmark harness" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Ted Kirkpatrick"},"dateModified":"2026-11-17T00:00:00+00:00","datePublished":"2026-11-17T00:00:00+00:00","description":"&lt;- Part 2: Reimplementing the TeX data structures in C++ Part 4: Running the benchmarks -&gt; (Not yet published)     Benchmarks purport to give generalizable results. We don’t really care that one specific run, of a specific program, on a specific machine configuration, took a specified time. We care what that might indicate more generally. For a benchmark to provide useful generalizations, its conditions must be accurately recorded. In my experience, recording the run conditions is surprisingly difficult. Just recording the timing results isn’t informative. What optimization level did I compile the program with? And was every file compiled…","headline":"Part 3: Building the benchmark harness","mainEntityOfPage":{"@type":"WebPage","@id":"http://0.0.0.0:5000/2026/11/17/benchmark-harness/"},"url":"http://0.0.0.0:5000/2026/11/17/benchmark-harness/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Ted Kirkpatrick"},"dateModified":"2026-11-17T00:00:00+00:00","datePublished":"2026-11-17T00:00:00+00:00","description":"&lt;- Part 2: Reimplementing the TeX data structures in C++ Part 4: The first benchmarks -&gt;     Updated Dec. 10, 2026: Added description of new warnings column to CSV file. Benchmarks purport to give generalizable results. We don’t really care that one specific run, of a specific program, on a specific machine configuration, took a specified time. We care what that might indicate more generally. For a benchmark to provide useful generalizations, its conditions must be accurately recorded. In my experience, recording the run conditions is surprisingly difficult. Just recording the timing results isn’t informative. What optimization level did…","headline":"Part 3: Building the benchmark harness","mainEntityOfPage":{"@type":"WebPage","@id":"/2026/11/17/benchmark-harness/"},"url":"/2026/11/17/benchmark-harness/"}</script>
 <!-- End Jekyll SEO tag -->
 
 </head>
@@ -108,6 +106,10 @@
         
           
             <a class="sidebar-nav-item" href="/credits/">Credits</a>
+          
+        
+      
+        
           
         
       
@@ -293,7 +295,7 @@
   <thead>
     <tr>
       <th style="text-align: left"><a href="/2026/09/28/reimplementing-the-tex-data-structures/">&lt;- Part 2: Reimplementing the TeX data structures in C++</a></th>
-      <th style="text-align: right">Part 4: Running the benchmarks -&gt; (Not yet published)</th>
+      <th style="text-align: right"><a href="/2026/11/30/first-benchmarks/">Part 4: The first benchmarks -&gt;</a></th>
     </tr>
   </thead>
   <tbody>
@@ -303,6 +305,8 @@
     </tr>
   </tbody>
 </table>
+
+<p><strong>Updated Dec. 10, 2026:</strong> Added description of new <code class="language-plaintext highlighter-rouge">warnings</code> column to CSV file.</p>
 
 <p>Benchmarks purport to give generalizable results. We don’t really care that one
 specific run, of a specific program, on a specific machine configuration,
@@ -383,16 +387,16 @@ producing the time required for a single iteration.</li>
   <li>Analyze the samples.</li>
 </ol>
 
-<p>These steps are executed by function <a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7316-L7351">Catch::Benchmark::Benchmark::run()</a>:</p>
+<p>These steps are executed by function <a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7316-L7351">Catch::Benchmark::Benchmark::run()</a>:</p>
 
 <ul>
   <li>Steps 1 and 2 are performed by calling function
-<a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7168-L7180">Catch::Benchmark::Detail::measure_environment()</a>.
+<a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7168-L7180">Catch::Benchmark::Detail::measure_environment()</a>.
 The estimates are only done once, before the first benchmark, then saved and reused
 for any succeeding benchmarks.</li>
-  <li>Steps 3 and the first half of Step 4 are performed by calling function <a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7307-L7313">Catch::Benchmark::Benchmark::prepare()</a>.</li>
-  <li>The second half of Step 4 and all of Step 5 are performed by calling function <a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L6918-L6932">Catch::Benchmark::ExecutionPlan::run()</a>.</li>
-  <li>Step 6 is performed by calling function<a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7237-L7284">Catch::Benchmark::Detail::analyse()</a>.</li>
+  <li>Steps 3 and the first half of Step 4 are performed by calling function <a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7307-L7313">Catch::Benchmark::Benchmark::prepare()</a>.</li>
+  <li>The second half of Step 4 and all of Step 5 are performed by calling function <a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L6918-L6932">Catch::Benchmark::ExecutionPlan::run()</a>.</li>
+  <li>Step 6 is performed by calling function<a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7237-L7284">Catch::Benchmark::Detail::analyse()</a>.</li>
 </ul>
 
 <p>An interesting note about the clock tick estimation (Step 1):
@@ -609,6 +613,9 @@ fence criterion of 1.5 * IQR. See Appendix 1.</li>
 fence criterion of 1.5 * IQR. See Appendix 1.</li>
   <li><strong>outliers_high_severe</strong>: Count of high outliers meeting the Tukey
 fence criterion of 3 * IQR. See Appendix 1.</li>
+  <li><strong>warnings</strong>: Any messages output before or after the benchmark
+by the <code class="language-plaintext highlighter-rouge">WARN</code> macro. See the <a href="https://github.com/tedkirkpatrick/tex-memory/blob/7a9db838177f78212d3853f065e0c0f49aec12f0/README.md#recording-computed-values-from-a-benchmark-run-via-warn">README section</a>
+for details.</li>
 </ul>
 
 <p>The above entries record all the factors that might vary between
@@ -651,7 +658,7 @@ the computations.</p>
 
 <p>The  benchmark code estimates point values and 95% confidence intervals each for the mean and
 standard deviation of every benchmark. These estimates are computed using the bias-corrected and accelerated (BCa) bootstrap.
-For details, read the <a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7038-L7075">Catch::Benchmark::Detail::bootstrap()</a> code
+For details, read the <a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7038-L7075">Catch::Benchmark::Detail::bootstrap()</a> code
 alongside the section “Approach #3: Bias corrected and accelerated (BCa) bootstrap”
 of Erik Drysdale’s <a href="https://www.erikdrysdale.com/bca_python/">“Implementing the bias-corrected and accelerated bootstrap in Python”</a>.</p>
 
@@ -660,9 +667,9 @@ of Erik Drysdale’s <a href="https://www.erikdrysdale.com/bca_python/">“Imple
 <p>The estimates of the mean and standard deviation are supplemented with two analyses of outliers. The first analysis uses <a href="https://aakinshin.net/posts/tukey-outlier-probability/">Tukey’s fence criterion</a>
 to count the number of “mild outliers”, defined as 1.5 times the IQR from the 25th or 75th percentiles,
 and “severe outliers”, defined as 3 times the IQR from the 25th or 75th percentiles
-(see <a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L6967-L6988">classify_outliers()</a>).</p>
+(see <a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L6967-L6988">classify_outliers()</a>).</p>
 
-<p>The second analysis uses a formula (see <a href="https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7784-L7808">outlier_variance()</a>)
+<p>The second analysis uses a formula (see <a href="https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7784-L7808">outlier_variance()</a>)
 whose provenance I have not tracked down.
 The formula takes the estimates of the mean and sample deviation, together with the sample size,
 and computes a modified variance assuming one sample value was substantially far from the mean.

@@ -52,15 +52,14 @@
 <meta property="og:locale" content="en_US" />
 <meta name="description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
 <meta name="twitter:description" property="og:description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
-<link rel="canonical" href="http://0.0.0.0:5000/page14/" />
-<meta property="og:url" content="http://0.0.0.0:5000/page14/" />
 <meta property="og:site_name" content="All my marbles in one place" />
 <meta property="og:type" content="website" />
-<link rel="prev" href="http://0.0.0.0:5000/page13" />
+<link rel="prev" href="/page13" />
+<link rel="next" href="/page15" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Home" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","url":"http://0.0.0.0:5000/page14/"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","url":"/page14/"}</script>
 <!-- End Jekyll SEO tag -->
 
 </head>
@@ -107,6 +106,10 @@
         
           
             <a class="sidebar-nav-item" href="/credits/">Credits</a>
+          
+        
+      
+        
           
         
       
@@ -274,6 +277,78 @@
   
   <div class="post">
     <h1 class="post-title">
+      <a href="/2017/03/07/three-idioms-for-appending-values-a-damaging-decision/">
+        Three idioms for appending values&mdash;a damaging decision?
+      </a>
+    </h1>
+    
+    <span class="post-date">07 Mar 2017
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/C++">C++</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p><b>Update:</b> See also the <a href="/2017/03/09/a-simpler-fourth-idiom-for-appending/">next post</a>, which adds a fourth idiom and mitigates some of the criticisms in the conclusion of this post.</p>
+
+<p>The <a href="/2017/02/22/iterators-a-failure-case/">STL code for squaring the positive values</a>, included the following lines to create the intermediate result <code>t1</code> containing the positive values of the original list <code>a</code>:</p>
+
+ <a href="/2017/03/07/three-idioms-for-appending-values-a-damaging-decision/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2017/03/03/iterators-arent-the-problem-they-just-enable-it/">
+        Iterators aren’t the problem, they just enable it
+      </a>
+    </h1>
+    
+    <span class="post-date">03 Mar 2017
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/C++">C++</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p>The post presenting the <a href="/2017/02/22/iterators-a-failure-case/">failure case for iterators</a> contrasted this simple Python list comprehension:</p>
+ <a href="/2017/03/03/iterators-arent-the-problem-they-just-enable-it/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2017/03/01/the-genius-insight-behind-iterators/">
+        The genius insight behind iterators
+      </a>
+    </h1>
+    
+    <span class="post-date">01 Mar 2017
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/C++">C++</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p>The story so far:</p>
+ <a href="/2017/03/01/the-genius-insight-behind-iterators/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
       <a href="/2017/02/25/lambdas-typical-use-cases/">
         Lambdas: Typical use cases
       </a>
@@ -321,61 +396,11 @@
  <a href="/2017/02/23/lambdas-sweet-sweet-syntactic-sugar/">more ...</a>
   </div>
   
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2017/02/22/iterators-a-failure-case/">
-        Iterators: A failure case
-      </a>
-    </h1>
-    
-    <span class="post-date">22 Feb 2017
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/C++">C++</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>In my first post on iterators, I presented a case where they work well.  In this post, I’ll present a clear failure and begin discussing why the deep structure of the design leads to this failure.</p>
- <a href="/2017/02/22/iterators-a-failure-case/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2017/02/21/iterators-one-success-story/">
-        Iterators: One success story
-      </a>
-    </h1>
-    
-    <span class="post-date">21 Feb 2017
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/C++">C++</a>
-        
-      
-      </span>
-    
-    </span>
-
-    
-<p>Iterators intrigue me because they seem to bring to C++ facilities that I’ve found congenial in other languages. I’ve spent some time in Haskell and a lot of time in Python, which both support <a href="https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions">list comprehensions</a>. I’ve also enjoyed the limited amount of C# <a href="https://msdn.microsoft.com/en-us/library/bb397933.aspx">Language-Integrated Query (LINQ)</a> programming that I’ve done.</p>
-
-<p>Yet when I come to actually use the STL iterators, it feels awkward and requires much more text than achieving comparable results using list comprehensions or LINQ. Some of that may be simple unfamiliarity but that is itself a problem: A good design will allow me to apply patterns I’ve learned in other languages.</p>
-
- <a href="/2017/02/21/iterators-one-success-story/">more ...</a>
-  </div>
-  
 </div>
 
 <div class="pagination">
   
-    <span class="pagination-item older">Older</span>
+    <a class="pagination-item older" href="/page15">Older</a>
   
   
     

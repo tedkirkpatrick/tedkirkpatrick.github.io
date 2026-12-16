@@ -52,16 +52,14 @@
 <meta property="og:locale" content="en_US" />
 <meta name="description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
 <meta name="twitter:description" property="og:description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
-<link rel="canonical" href="http://0.0.0.0:5000/page2/" />
-<meta property="og:url" content="http://0.0.0.0:5000/page2/" />
 <meta property="og:site_name" content="All my marbles in one place" />
 <meta property="og:type" content="website" />
-<link rel="prev" href="http://0.0.0.0:5000/" />
-<link rel="next" href="http://0.0.0.0:5000/page3" />
+<link rel="prev" href="/" />
+<link rel="next" href="/page3" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Home" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","url":"http://0.0.0.0:5000/page2/"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","url":"/page2/"}</script>
 <!-- End Jekyll SEO tag -->
 
 </head>
@@ -108,6 +106,10 @@
         
           
             <a class="sidebar-nav-item" href="/credits/">Credits</a>
+          
+        
+      
+        
           
         
       
@@ -275,6 +277,118 @@
   
   <div class="post">
     <h1 class="post-title">
+      <a href="/2026/09/03/reading-tex-the-program/">
+        Reading "TeX: The Program" in 2026
+      </a>
+    </h1>
+    
+    <span class="post-date">03 Sep 2026
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Programming">Programming</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <table>
+  <thead>
+    <tr>
+      <th style="text-align: left">[Start of series]</th>
+      <th style="text-align: right"><a href="/2026/09/28/reimplementing-the-tex-data-structures/">Part 2: Reimplementing the TeX data structures in C++ -&gt;</a></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>According to the order slip tucked into my copy, I ordered <em>TeX: The
+Program</em> on June 5, 1986. For four decades as I moved through two countries and nine mailing
+addresses, that book lived in boxes and
+bookshelves. I took it out several times, intending to read it, each
+time setting it aside because I wanted to understand <em>TeX</em>’s syntax
+first. So I took down its companion volume, <em>The TeXbook</em>, read
+a few chapters in, set that aside and never returned to either one.</p>
+
+ <a href="/2026/09/03/reading-tex-the-program/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2021/09/02/averages-of-percentiles/">
+        How much information is retained in an average of percentiles?
+      </a>
+    </h1>
+    
+    <span class="post-date">02 Sep 2021
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Distributed systems">Distributed systems</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p>Experienced performance analysts caution against taking averages of
+percentiles. Gil Tene’s famous 2015 Strange Loop talk,
+<a href="https://www.youtube.com/watch?v=lJ8ydIuPFeU?&quot;start=482">“How NOT to Measure Latency”</a>,
+features the tip, “You can’t average percentiles. Period.” (at
+9:15). Tene offers a brief example using the 100th percentile, the
+maximum, but does not provide many details. You might think this is
+enough—simply never average percentiles and you’re safe, right? But
+as Baron Schwartz points out,
+<a href="https://orangematter.solarwinds.com/2016/11/18/why-percentiles-dont-work-the-way-you-think/">the metric pipeline probably averages metrics before you see them</a>,
+and even displaying metrics as pixels on the screen is a form of
+averaging. Why is it so bad to average percentiles and how
+much information does the result retain, if any at all?</p>
+ <a href="/2021/09/02/averages-of-percentiles/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2021/07/10/outpost-vs-region-at-customer/">
+        AWS Outpost vs. Oracle Region @ Customer: How do they differ?
+      </a>
+    </h1>
+    
+    <span class="post-date">10 Jul 2021
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Distributed systems">Distributed systems</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p>Cloud vendors are rolling out products that place proprietary
+hardware in customer’s datacentres, delivering a selection of the
+vendor’s cloud services from the customer’s datacentre. These new
+products require a rethinking of current guidelines regarding
+tradeoffs between data residency, latency, and failure tolerance. As a
+start towards this, I compare two specific products,
+<a href="https://aws.amazon.com/outposts/">Amazon Outpost in 42U rack form factor</a>
+and
+<a href="https://www.oracle.com/cloud/cloud-at-customer/">Oracle Dedicated Region Cloud @ Customer</a>,
+according to these criteria. What do these comparisons tell us about
+the new possibilities such products create?</p>
+ <a href="/2021/07/10/outpost-vs-region-at-customer/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
       <a href="/2021/06/13/prescriptive-descriptive/">
         The 'Descriptive' versus 'Prescriptive' distinction is irrelevant for actual writing
       </a>
@@ -328,97 +442,6 @@ requirements, not rote adherence to an overarching “philosophy”.</p>
 discussions (and elsewhere): <em>superpower</em>. It just doesn’t mean what
 people imply it means.</p>
  <a href="/2021/06/03/superpower/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2021/05/31/opinionated-designs/">
-        "Opinionated" design as design rationale
-      </a>
-    </h1>
-    
-    <span class="post-date">31 May 2021
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/Rhetoric">Rhetoric</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>I see increasing use of the phrase “opinionated design”, frequent
-enough to risk it becoming a
-<a href="https://www.thoughtco.com/vogue-word-1692599">vogue word</a> in our
-field. What makes a design “opinionated”?  If someone declares a
-design to be “opinionated”, what might that tell you about it?  How
-would a designer justify that claim?</p>
- <a href="/2021/05/31/opinionated-designs/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2021/05/18/external-interfaces-to-kubernetes/">
-        The <i>external</i> interfaces to Kubernetes ingress
-      </a>
-    </h1>
-    
-    <span class="post-date">18 May 2021
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/Distributed systems">Distributed systems</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>Defining a Kubernetes ingress seems simple enough: Define a YAML file
-and you’re good. But that only defines the interface from services <em>inside</em> the
-cluster to whatever external agent is connecting external client
-requests to cluster services.  It says nothing about the interface
-from that external agent to the Kubernetes control and data
-planes. If you are building a cloud provider, how do you connect your
-external load balancer to Kubernetes clusters inside your cloud?  If
-you are configuring an entire on-prem cluster from scratch, how
-do you set up access to the Internet?</p>
- <a href="/2021/05/18/external-interfaces-to-kubernetes/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2021/05/17/three-rings-of-kubernetes/">
-        Three rings of abstraction in Kubernetes
-      </a>
-    </h1>
-    
-    <span class="post-date">17 May 2021
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/Distributed systems">Distributed systems</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>A common analogy for Kubernetes presents it as “the operating system
-for microservices”, identifying Kubernetes
-as a kind of operating system. I don’t think this analogy is wrong but
-I do think it’s underinformative, leaving the key question unanswered:
-What <em>abstractions</em> does this “operating system” provide?  I suggest
-that unlike the more focused set of abstractions provided by the
-classic Unix model, the abstractions of Kubernetes can be grouped into
-three concentric rings. This highlights the different
-kinds of benefits Kubernetes affords and clarifies the decisions an
-organization must make when adopting Kubernetes.</p>
- <a href="/2021/05/17/three-rings-of-kubernetes/">more ...</a>
   </div>
   
 </div>

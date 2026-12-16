@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en-us">
+
+  <head>
+  <link href="http://gmpg.org/xfn/11" rel="profile">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta http-equiv="content-type" content="text/html; charset=utf-8">
+  <meta name="description" content="Blog for A. E. Kirkpatrick and  Kirkpatrick Computing Services">
+  <meta name="author" content="Arthur E. Kirkpatrick">
+  <meta name="copyright" content="Arthur E. Kirkpatrick, 2018, 2019, 2020, 2021">
+
+  <!-- Enable responsiveness on mobile devices-->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+
+  <title>
+    
+      Part 4: First benchmarks &middot; All my marbles in one place
+    
+  </title>
+
+    <!-- Asychronously-loaded JavaScript -->
+    
+
+  <!-- Google Analytics -->
+  <script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-66576928-4', 'auto');
+  ga('send', 'pageview');
+  </script>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="/public/css/poole.css">
+  <link rel="stylesheet" href="/public/css/syntax.css">
+  <link rel="stylesheet" href="/public/css/hyde.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=PT+Sans:400,400italic,700|Abril+Fatface">
+
+  <!-- Icons -->
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="/public/apple-touch-icon-144-precomposed.png">
+                                 <link rel="shortcut icon" href="/public/favicon.ico">
+
+  <!-- RSS -->
+  <link rel="alternate" type="application/rss+xml" title="RSS" href="/atom.xml">
+
+  <!-- Begin Jekyll SEO tag v2.9.0 -->
+<meta name="generator" content="Jekyll v4.4.1" />
+<meta property="og:title" content="Part 4: First benchmarks" />
+<meta name="author" content="Ted Kirkpatrick" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="&lt;- Part 3: Building the benchmark harness Part 5: Relearning basic lessons -&gt;     Now that we have a harness to systematically capture our results for later analysis, we can begin comparing the performance of an implementation of TeX’s data structures in the original, 1980’s C style, with that of an implementation in modern C++ style. It turns out that even casually-designed benchmarks can contribute useful results." />
+<meta name="twitter:description" property="og:description" content="&lt;- Part 3: Building the benchmark harness Part 5: Relearning basic lessons -&gt;     Now that we have a harness to systematically capture our results for later analysis, we can begin comparing the performance of an implementation of TeX’s data structures in the original, 1980’s C style, with that of an implementation in modern C++ style. It turns out that even casually-designed benchmarks can contribute useful results." />
+<meta property="og:site_name" content="All my marbles in one place" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-11-30T00:00:00+00:00" />
+<meta property="article:modified_time" content="2026-11-30T00:00:00+00:00" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Part 4: First benchmarks" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","author":{"@type":"Person","name":"Ted Kirkpatrick"},"dateModified":"2026-11-30T00:00:00+00:00","datePublished":"2026-11-30T00:00:00+00:00","description":"&lt;- Part 3: Building the benchmark harness Part 5: Relearning basic lessons -&gt;     Now that we have a harness to systematically capture our results for later analysis, we can begin comparing the performance of an implementation of TeX’s data structures in the original, 1980’s C style, with that of an implementation in modern C++ style. It turns out that even casually-designed benchmarks can contribute useful results.","headline":"Part 4: First benchmarks","mainEntityOfPage":{"@type":"WebPage","@id":"/2026/11/30/first-benchmarks/"},"url":"/2026/11/30/first-benchmarks/"}</script>
+<!-- End Jekyll SEO tag -->
+
+</head>
+
+
+  <body class="theme-base-0c layout-reverse">
+
+    <div class="sidebar">
+  <div class="container sidebar-sticky">
+    <div class="sidebar-about">
+      <h1>
+        <a href="/">
+          All my marbles in one place
+        </a>
+      </h1>
+      <p class="lead">A blog about course design, data display, C++, and Python.  Yes, these are related, at least as I see them.</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="sidebar-nav-item" href="/">Home</a>
+
+      
+
+      
+      
+        
+          
+        
+      
+        
+          
+            <a class="sidebar-nav-item" href="/about/">About</a>
+          
+        
+      
+        
+      
+        
+          
+            <a class="sidebar-nav-item" href="/comment-policy/">Comment policy</a>
+          
+        
+      
+        
+          
+            <a class="sidebar-nav-item" href="/credits/">Credits</a>
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+        
+          
+        
+      
+
+    
+        <div class="sidebar-tags">
+        Tags:<br/>
+        
+	   
+	    <a href="/tag/C++/">C++</a>,
+	  
+        
+	   
+	    <a href="/tag/Python/">Python</a>,
+	  
+        
+	   
+	    <a href="/tag/Course design/">Course design</a>,
+	  
+        
+	   
+	    <a href="/tag/Big data/">Big data</a>,
+	  
+        
+	   
+	    <a href="/tag/Soft skills/">Soft skills</a>,
+	  
+        
+	   
+	    <a href="/tag/Statistics/">Statistics</a>,
+	  
+        
+	   
+	    <a href="/tag/Experimental design/">Experimental design</a>,
+	  
+        
+	   
+	    <a href="/tag/Rhetoric/">Rhetoric</a>,
+	  
+        
+	   
+	    <a href="/tag/Admin/">Admin</a>,
+	  
+        
+	   
+	    <a href="/tag/Distributed systems/">Distributed systems</a>,
+	  
+        
+	  	    
+            <a href="/tag/Programming/">Programming</a>
+          
+        
+	</div>
+      
+
+    </nav>
+
+    <p>&copy; 2026. All rights reserved.</p>
+  </div>
+</div>
+
+
+    <div class="content container">
+      <div class="post">
+  <h1 class="post-title">Part 4: First benchmarks</h1>
+  <span class="post-date">30 Nov 2026
+  
+    <span class="tag-block">Tags: 
+    
+      
+      <a href="/tag/Programming">Programming</a>,
+      
+    
+      
+      <a href="/tag/C++">C++</a>
+      
+    
+    </span>
+  
+  </span>
+  
+  <table>
+  <thead>
+    <tr>
+      <th style="text-align: left"><a href="/2026/11/17/benchmark-harness/">&lt;- Part 3: Building the benchmark harness</a></th>
+      <th style="text-align: right"><a href="/2026/12/10/relearning-basic-lessons/">Part 5: Relearning basic lessons -&gt;</a></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"> </td>
+      <td style="text-align: right"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>Now that we have a harness to systematically capture our results for later analysis,
+we can begin comparing the performance of an implementation of TeX’s data structures
+in the original, 1980’s C style, with that of an implementation in modern C++ style.
+It turns out that even casually-designed benchmarks can contribute useful results.</p>
+
+<!--more-->
+
+<p>To summarize the discussion so far, TeX’s original Pascal code implemented all
+the data structures from scratch, using WEB macros to make accessing the
+data superficially similar to higher-level constructs. The original code did
+not even use the facilities already available in Pascal, such as records
+or dynamic memory, let alone concepts that were developed later such
+as objects and class hierarchies. While this choice was justifiable
+under the constraints of the early 1980s, it appears dated and
+obscure viewed through the expectations of contemporary programming style.</p>
+
+<p>In <a href="/2026/09/28/reimplementing-the-tex-data-structures/">Part 2</a>, I
+reimplemented these basic data structures twice in C++, once in a style
+closely resembling the original Pascal, once using the modern features
+of C++ 23 to the fullest. Comparing the source code, I found
+the modern version superior: more readable, shorter, and more able
+to benefit from static type checking.</p>
+
+<p>What about runtime performance, though? There are potential
+arguments for either version to be slower. The older style
+might not be well-matched to modern architectures, with
+their pipelining, prefetching, and deep memory hierarchy,
+while the newer style might introduce inefficiences by
+its multiple layers of abstraction. To answer this
+question, we need to actually benchmark the respective
+performance of the two implementations.</p>
+
+<h2 id="potential-benchmarking-approaches">Potential benchmarking approaches</h2>
+
+<p>There are many ways we could benchmark these
+implementations. One approach would be to compare them
+as general data structures, storing a variety of data in them
+and testing a range of access patterns, such as random versus
+sequential access.</p>
+
+<p>But the structures are tailored to the needs of TeX. The
+data types are not general but are the specific box types
+required for text layout and the access patterns are always
+sequential. A more appropriate comparison would call these
+implementations in the patterns typically required by TeX.</p>
+
+<p>The most accurate way to simulate TeX’s patterns would be to
+instrument TeX itself as it formats one or more documents,
+recording every time it creates, accesses, and deletes an
+item from these structures. Then a benchmark would call
+each implementation in exactly the same sequence, comparing
+execution time.</p>
+
+<p>Instrumenting TeX this way would be a big effort. Just <em>building</em>
+TeX, without any change, requires installing an expansive,
+idiosyncratic toolchain and running complex Makefiles. For this
+casual project that is far too much work.</p>
+
+<p>A simpler, albeit less accurate, comparison can be made instead by
+calling the implementations in a pattern that mimics our expectations
+of how TeX works. Less definitive in outcome but easier to implement, this is
+the approach I chose.</p>
+
+<h2 id="a-first-set-of-simple-benchmarks">A first set of simple benchmarks</h2>
+
+<p>TeX will use these data structures according to the following
+typical sequence:</p>
+
+<ol>
+  <li>Create a list of boxes.</li>
+  <li>Run sequentially through the list once or a handful of times.</li>
+  <li>Delete the list.</li>
+</ol>
+
+<p>TeX is unlikely to run through a list more than a small number of
+times and will never attempt random access, given that they are
+linked lists.</p>
+
+<p><em>Side note:</em> As described in <a href="/2026/09/28/reimplementing-the-tex-data-structures/">Part 2</a>, there
+are additional TeX data structures not implemented in my
+sample code. These structures, such as the string table
+or table of equivalents, will have very different access
+patterns, including random access.</p>
+
+<p>Given these patterns, a good first attempt at benchmarking
+can take this form:</p>
+
+<ol>
+  <li>Create a list comprising one box of every type, each initialized
+to a typical value.</li>
+  <li>Traverse the list zero or more times.</li>
+  <li>Delete the list.</li>
+</ol>
+
+<p>We include traversing the list zero times because that tells us the cost of simply creating and
+deleting lists. We might expect the original implementation to
+be faster, given that it uses a simple
+bespoke dynamic memory pool tailored to TeX’s needs, while the
+modern approach uses the general-purpose allocator provided by
+the compiler’s runtime.</p>
+
+<p>Varying the number of list traversals allows us to compare how
+well each implementation supports efficient list access. The
+original implementation uses a <a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/traverse.cpp#L27-L95">single function and array lookups</a>,
+while the modern implementation uses <a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_classes.cpp#L22-L104">overloaded virtual functions</a>.</p>
+
+<p>The benchmarks vary the traversal count by 0, 1, 10, 20, 40, 60, and 100 traversals.</p>
+
+<h3 id="other-considerations">Other considerations</h3>
+
+<p>Some items to keep in mind:</p>
+
+<ol>
+  <li>
+    <p>The lists in these initial benchmarks are much smaller than the
+lists in a production run of TeX. Typically, it will
+be processing a list of boxes and tokens comprising an entire page. Note that the <code>traversals</code> parameter to
+the current benchmarks refers to the number of times the
+benchmark will traverse a single instance of a short list, not
+the length of the list to be traversed.</p>
+  </li>
+  <li>
+    <p>As described in <a href="https://kirkpatricktech.org/2026/11/17/benchmark-harness/">Part 3</a>
+the Catch2 benchmark code warms up the processor cache and
+lower levels of the memory hierarchy before the first timing
+run, so the results should reflect a consistently warm cache.</p>
+  </li>
+  <li>
+    <p>In the modern implementation, traversals of lists of
+<code>Node</code> objects are performed by recursive
+calls to <code>Node::traverse_node()</code> (for example,
+<a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_classes.cpp#L27">this call in <code>List::traverse_node()</code></a>).
+This is fine for the short lists in these first benchmarks
+but would risk stack overflow when applied to lists of
+representative length from actual TeX runs. Future
+benchmarks should replace the recursion with a loop.</p>
+  </li>
+</ol>
+
+<h2 id="results-for-unoptimized-code">Results for unoptimized code</h2>
+
+<p>The timings for the original style compiled with <code>-O0</code>
+follow a tight pattern:</p>
+
+<p><img src="/assets/images/tex-original-o0.png" alt="Plot of points and regression for Original -O0" /></p>
+
+<p>The points are tightly clustered and closely follow the
+line of the linear regression. The times required for
+combined creation / deletion of the short list, as well
+as the time for a single traversal, are clearly consistent.</p>
+
+<p>The timings for the modern style compiled with <code>-O0</code>
+follow a similar pattern:</p>
+
+<p><img src="/assets/images/tex-modern-o0.png" alt="Plot of points and regression for Modern -O0" /></p>
+
+<p>These points seem to have a slightlight larger spread at the
+higher traversal counts than the original style but overall
+this code also seems highly consistent.</p>
+
+<p>Comparing the scales of the Y axes shows that the modern
+code is substantially slower than the original; we shall
+compare these in more detail in the next section.</p>
+
+<h2 id="results-for-all-versions-of-the-code">Results for all versions of the code</h2>
+
+<p>Plotting both versions of the code, compiled both with no
+optimization and highest optimization, reveals clear
+patterns. At this scale, the individual points are just
+texture along the regression lines, so I’ll only
+plot the lines:</p>
+
+<p><img src="/assets/images/tex-all-versions-regression.png" alt="Plot of four regression lines, original and modern at -O0 and -O3" /></p>
+
+<p>The patterns:</p>
+
+<ol>
+  <li>
+    <p>Going from unoptimized to highly-optimized makes a big
+difference for the original code and an even bigger difference
+for the modern code. The improvement for the original code
+will in part be due to the replacement of external function
+calls with inline code, as described in detail in <a href="/2026/09/28/reimplementing-the-tex-data-structures/">Part 2</a>.
+The source of the greater improvement in the modern code
+is less obvious, given its simpler source structure.</p>
+  </li>
+  <li>
+    <p>Optimization reverses the relative ordering of the two
+approaches: For unoptimized versions, the original code
+is faster while for the optimized versions, the modern
+code is faster, at least for higher traversal counts.</p>
+  </li>
+  <li>
+    <p>For low traversal counts, the plot provides no clear
+indication of which optimized version is faster. I’ll explore this
+in detail in the next section.</p>
+  </li>
+  <li>
+    <p>As a practical matter, there’s not that much difference
+between the two versions when compiled with the highest
+optimization.</p>
+  </li>
+  <li>
+    <p>As an initial assessment of the potential impact of
+system noise, I ran the unoptimized modern code, which is the slowest
+of all versions, while playing a YouTube video.
+There was no observable change in the timings.</p>
+  </li>
+</ol>
+
+<h2 id="list-creation--deletion-at--o3">List creation / deletion at -O3</h2>
+
+<p>When the traversal count is 0, the benchmarks estimate
+the time to create and delete the short list. This benchmark
+was run 20 times for each code style at highest optimization,
+producing 20 estimates of the mean with a nonparametric
+95% confidence interval. Sorting each list in ascending
+order of means and plotting the means with their intervals
+shows a consistent pattern:</p>
+
+<p><img src="/assets/images/tex-traversals-0-means-with-95-pct-cis.png" alt="Plot of means and nonparametric 95% CIs for -O3" /></p>
+
+<p>There’s no good way to tease out a significance test from
+such a plot, due to the obvious dependence of each estimate
+(separate estimates of the same process), the heteroscedascity (unequal variances), and the multiple
+comparisons implied by comparing sorted values.</p>
+
+<p>We can, however derive a general conclusion that the
+modern code is about 50 ns slower to create and
+delete the list than the original code. The intercepts for
+the regression lines agree: 198 ns for original,
+257 ns for modern. I’m
+surprised by this—and frankly a bit disappointed—but the
+estimates are consistent.</p>
+
+<h2 id="how-many-traversals-does-it-take-for-modern-to-be-faster">How many traversals does it take for modern to be faster?</h2>
+
+<p>Plotting the lower traversal counts for the optimized
+versions shows where their speeds cross:</p>
+
+<p><img src="/assets/images/tex-low-traversal-o3.png" alt="Plot of optimized versions, from 0 to 20 traversals" /></p>
+
+<p>The more efficient traversals of the modern version make
+it faster than the original for 5 or more traversals. I am
+also surprised by this result. Offhand, I don’t see why either
+version should be particularly faster at traversal.</p>
+
+<h2 id="conclusions-and-future-questions">Conclusions and future questions</h2>
+
+<p>For production code, the important comparison is for optimized
+code, compiled at <code>&#x2011;O3</code>. With optimization, there really isn’t an appreciable
+difference between the versions. The original version is
+faster at creating and deleting the short list, while the
+modern version is faster at traversing the list. By the
+time we make 5 traversals, the modern version is consistently
+faster, though to repeat, neither improvement is likely to
+make a practical difference.</p>
+
+<p>We can summarize the above succinctly: When it comes to
+data structures, don’t bet against Don Knuth.</p>
+
+<p>These results are not definitive, of course. No benchmark
+ever can be. They suggest some followup questions:</p>
+
+<ol>
+  <li>How would the two approaches compare on a longer list,
+more representative of the lists actually processed by
+Tex?</li>
+  <li>How do the two list creation version compare alone? How about
+list deletion?</li>
+  <li>What changes does the optimizer make to produce such
+dramatic changes in both versions, especially in the
+modern version?</li>
+  <li>Can we improve the modern version’s performance by using
+C++ features that allow the programmer to replace the
+standard dynamic memory allocation runtime with bespoke
+alternatives tailored to this specific data structure?
+Two possibilities are <a href="https://www.cppreference.com/cpp/memory/new">overriding new and delete</a> and
+<a href="https://www.cppreference.com/cpp/memory/polymorphic_allocator">polymorphic allocators</a>.</li>
+</ol>
+
+<p>I’ll explore these questions in future posts.</p>
+
+<h2 id="appendix-links-to-benchmarking-code">Appendix: Links to benchmarking code</h2>
+
+<p>Original style:</p>
+
+<ul>
+  <li><a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/benchmarks.cpp#L32-L53">Benchmarks</a></li>
+  <li><a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/traverse.cpp#L27-L95">List traversal</a></li>
+</ul>
+
+<p>Modern style:</p>
+
+<ul>
+  <li><a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/benchmarks.cpp#L19-L37">Benchmarks</a></li>
+  <li>List traversal
+    <ul>
+      <li><a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_types.cpp#L17-L24">Parent class <code>Node</code></a></li>
+      <li><a href="https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_classes.cpp#L22-L104">Derived classes for box types</a></li>
+    </ul>
+  </li>
+</ul>
+
+<p><a href="https://github.com/tedkirkpatrick/tex-memory/blob/336a744754b7d7278c5066ab10c2bc6ff19d2f44/original-bms.sh">Shell script for running benchmarks</a></p>
+
+<p><a href="https://github.com/tedkirkpatrick/tex-memory/blob/336a744754b7d7278c5066ab10c2bc6ff19d2f44/analysis.ipynb">Juptyer notebook for analysis</a></p>
+
+<p><a href="https://github.com/tedkirkpatrick/tex-memory/blob/336a744754b7d7278c5066ab10c2bc6ff19d2f44/benchmarks.csv">Raw data from benchmarks</a></p>
+
+
+</div>
+
+
+
+
+<div id="disqus_thread"></div>
+<script>
+
+var disqus_config = function () {
+this.page.url = "http://kirkpatricktech.com/2026/11/30/first-benchmarks/";
+//this.page.identifier = "/2026/11/30/first-benchmarks";
+};
+
+(function() { // DON'T EDIT BELOW THIS LINE
+var d = document, s = d.createElement('script');
+s.src = 'https://kirkpatricktech-com.disqus.com/embed.js';
+s.setAttribute('data-timestamp', +new Date());
+(d.head || d.body).appendChild(s);
+})();
+</script>
+<noscript>Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
+
+    </div>
+
+  </body>
+</html>

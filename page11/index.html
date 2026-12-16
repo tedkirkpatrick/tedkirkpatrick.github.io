@@ -52,16 +52,14 @@
 <meta property="og:locale" content="en_US" />
 <meta name="description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
 <meta name="twitter:description" property="og:description" content="A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them." />
-<link rel="canonical" href="http://0.0.0.0:5000/page11/" />
-<meta property="og:url" content="http://0.0.0.0:5000/page11/" />
 <meta property="og:site_name" content="All my marbles in one place" />
 <meta property="og:type" content="website" />
-<link rel="prev" href="http://0.0.0.0:5000/page10" />
-<link rel="next" href="http://0.0.0.0:5000/page12" />
+<link rel="prev" href="/page10" />
+<link rel="next" href="/page12" />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Home" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","url":"http://0.0.0.0:5000/page11/"}</script>
+{"@context":"https://schema.org","@type":"WebPage","author":{"@type":"Person","name":"Ted Kirkpatrick"},"description":"A blog about course design, data display, C++, and Python. Yes, these are related, at least as I see them.","headline":"Home","url":"/page11/"}</script>
 <!-- End Jekyll SEO tag -->
 
 </head>
@@ -108,6 +106,10 @@
         
           
             <a class="sidebar-nav-item" href="/credits/">Credits</a>
+          
+        
+      
+        
           
         
       
@@ -275,6 +277,81 @@
   
   <div class="post">
     <h1 class="post-title">
+      <a href="/2018/08/20/dont-let-your-babies-grow-up-to-be-microbenchmarkers/">
+        Don't let your babies grow up to be microbenchmarkers!
+      </a>
+    </h1>
+    
+    <span class="post-date">20 Aug 2018
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/C++">C++</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p>I never wanted to be a microbenchmarker. I was OK with a modest but
+respectable career choice, such as programming in <a href="https://en.wikipedia.org/wiki/IBM_RPG_II">RPG II</a>
+or <a href="http://www.computerhistory.org/collections/catalog/102635171">IBM 1604 assembler</a>.</p>
+ <a href="/2018/08/20/dont-let-your-babies-grow-up-to-be-microbenchmarkers/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2018/08/13/the-best-process-for-group-decisions/">
+        The best process for effective group decisions
+      </a>
+    </h1>
+    
+    <span class="post-date">13 Aug 2018
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Soft skills">Soft skills</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p><em>First post in a series on group decision-making.</em></p>
+ <a href="/2018/08/13/the-best-process-for-group-decisions/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
+      <a href="/2017/08/13/the-many-and-varied-audiences-for-big-data-training/">
+        The many and varied audiences for Big Data training
+      </a>
+    </h1>
+    
+    <span class="post-date">13 Aug 2017
+    
+      <span class="tag-block">Tags: 
+      
+        
+        <a href="/tag/Course design">Course design</a>,
+        
+      
+        
+        <a href="/tag/Big data">Big data</a>
+        
+      
+      </span>
+    
+    </span>
+
+    <p>There’s a wide range of Big Data training on offer, from full in-person university degree programs (in the North American context, typically Master’s degrees), to certificates from online universities (such as Coursera or EdX), to short professional development courses from for-profit trainers.  A common element of the sales pitches is the presumed universality of the need.  Every discipline and nearly every profession, it is claimed, will benefit from the technologies of Big Data.  Some pitches make an even stronger claim, that incorporating data analysis is now <em>essential</em> for success.</p>
+ <a href="/2017/08/13/the-many-and-varied-audiences-for-big-data-training/">more ...</a>
+  </div>
+  
+  <div class="post">
+    <h1 class="post-title">
       <a href="/2017/06/29/rand-access-long-cache-misses/">
         Random access to long string bodies incurs cache misses
       </a>
@@ -317,75 +394,6 @@
 
     <p>In the last post, I described several possible causes of the slowdown for long strings in the by-value version of the idioms.  I concluded the most likely actual cause was the order in which the string bodies are accessed.</p>
  <a href="/2017/06/23/for-long-strings-access-order-determines-performance/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2017/06/14/sidling-up-to-the-long-string-slowdown/">
-        Sidling up to the long string slowdown
-      </a>
-    </h1>
-    
-    <span class="post-date">14 Jun 2017
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/C++">C++</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>In the last post, I highlighted an anomaly in the results for filtering long strings using the by-value implementation of the loop. The usual suspect for such outcomes, heap fragmentation, didn’t seem to apply in this case. What might be the actual source of the problem?</p>
- <a href="/2017/06/14/sidling-up-to-the-long-string-slowdown/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2017/06/10/microbenchmarks-are-highly-sensitive-to-the-heap-context/">
-        Microbenchmarks are highly sensitive to the heap context!
-      </a>
-    </h1>
-    
-    <span class="post-date">10 Jun 2017
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/C++">C++</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>Over two weeks ago, I posted an article about <a href="/2017/05/22/passing-stdstring-by-value-noticeably-slows-the-idioms/">by-value parameters in the loop and <code class="language-plaintext highlighter-rouge">transform</code> idioms</a>. Included in one of the plots was an anomaly that, when I considered it more closely, blew up the analysis.  In fact, I’ve spent most of the past two weeks following up on the implications of this seemingly small anomaly. Ultimately, it’s given me reason to question the reliability of microbenchmarks in a wide range of circumstances. And after two weeks of work, using a variety of tools, I remain unclear about the underlying phenomenon. I’m writing a series of posts to clarify what I’ve learned to date and to set my future agenda.</p>
- <a href="/2017/06/10/microbenchmarks-are-highly-sensitive-to-the-heap-context/">more ...</a>
-  </div>
-  
-  <div class="post">
-    <h1 class="post-title">
-      <a href="/2017/05/24/the-elegant-machine-code-for-char-const/">
-        The elegant machine code for char const *
-      </a>
-    </h1>
-    
-    <span class="post-date">24 May 2017
-    
-      <span class="tag-block">Tags: 
-      
-        
-        <a href="/tag/C++">C++</a>
-        
-      
-      </span>
-    
-    </span>
-
-    <p>Unique strings—null-terminated strings uniquely identified by their <code>char const *</code>—are the simplest type considered in this series of posts. Constructing, copying, moving, and assigning these strings are trivial operations on a single pointer. No destructor code is required.</p>
- <a href="/2017/05/24/the-elegant-machine-code-for-char-const/">more ...</a>
   </div>
   
 </div>

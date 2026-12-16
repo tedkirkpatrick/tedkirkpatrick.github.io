@@ -2,10 +2,10 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
 
  <title>All my marbles in one place</title>
- <link href="http://0.0.0.0:5000/atom.xml" rel="self"/>
- <link href="http://0.0.0.0:5000/"/>
- <updated>2026-11-18T00:01:18+00:00</updated>
- <id>http://0.0.0.0:5000</id>
+ <link href="/atom.xml" rel="self"/>
+ <link href="/"/>
+ <updated>2026-12-16T22:01:46+00:00</updated>
+ <id></id>
  <author>
    <name>Ted Kirkpatrick</name>
    <email></email>
@@ -13,15 +13,15 @@
 
  
  <entry>
-   <title>Part 3: Building the benchmark harness</title>
-   <link href="http://0.0.0.0:5000/2026/11/17/benchmark-harness/"/>
-   <updated>2026-11-17T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2026/11/17/benchmark-harness</id>
+   <title>Part 6: The size of a character object</title>
+   <link href="/2026/12/15/size-of-a-character/"/>
+   <updated>2026-12-15T00:00:00+00:00</updated>
+   <id>/2026/12/15/size-of-a-character</id>
    <content type="html">&lt;table&gt;
   &lt;thead&gt;
     &lt;tr&gt;
-      &lt;th style=&quot;text-align: left&quot;&gt;&lt;a href=&quot;/2026/09/28/reimplementing-the-tex-data-structures/&quot;&gt;&amp;lt;- Part 2: Reimplementing the TeX data structures in C++&lt;/a&gt;&lt;/th&gt;
-      &lt;th style=&quot;text-align: right&quot;&gt;Part 4: Running the benchmarks -&amp;gt; (Not yet published)&lt;/th&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;&lt;a href=&quot;/2026/12/10/relearning-basic-lessons/&quot;&gt;&amp;lt;- Part 5: Relearning basic lessons&lt;/a&gt;&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;Part 7: TBA (Not yet published)&lt;/th&gt;
     &lt;/tr&gt;
   &lt;/thead&gt;
   &lt;tbody&gt;
@@ -31,6 +31,744 @@
     &lt;/tr&gt;
   &lt;/tbody&gt;
 &lt;/table&gt;
+
+&lt;p&gt;Three months into this project, I discovered a major flaw in my
+data structure for the “modern” implementation. The simple abstractions that
+made it so simple also concealed a major inefficiency. Does this invalidate
+the whole design or is the issue irrelevant for the use cases of TeX?
+And what does it tell us about the potential weaknesses of abstraction?&lt;/p&gt;
+
+&lt;!--more--&gt;
+
+&lt;h2 id=&quot;the-size-of-texs-character-nodes-in-knuths-design&quot;&gt;The size of TeX’s character nodes in Knuth’s design&lt;/h2&gt;
+
+&lt;p&gt;Let’s start by considering Knuth’s design for TeX, which takes acute care to ensure that an individual character
+node can be represented as a single 4-byte word:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;One byte each to represent the font and character (giving each a range of 256
+possible values) [see TeX Section 134; &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/boxes.hpp#L46-L50&quot;&gt;my reimplementation in C++&lt;/a&gt;], and&lt;/li&gt;
+  &lt;li&gt;Two bytes to point to the next object [see TeX Section 115;
+&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/basic_memory.hpp#L127&quot;&gt;my reimplementation in C++&lt;/a&gt;].&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;An equally important choice is what is &lt;em&gt;not&lt;/em&gt; encoded in a character node: no
+indications of the node’s type or size. Now none of TeX’s nodes include their size;
+the caller, who knows the node type, specifies the size whenever
+a node is allocated or deallocated. However, every other node type does include
+a byte encoding its type [see TeX Section 133;
+&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/boxes.hpp#L43&quot;&gt;my reimplementation in C++&lt;/a&gt;].&lt;/p&gt;
+
+&lt;p&gt;Character nodes are distinguished from other nodes not by a type but by
+the value of their pointer. As described in Section 116, the
+&lt;em&gt;mem&lt;/em&gt; array is divided into two zones, separated by &lt;em&gt;hi_mem_min&lt;/em&gt;.
+Nodes above that location are all one-word character nodes, while
+nodes below that are multi-word nodes whose type is indicated by a &lt;em&gt;type&lt;/em&gt;
+byte, which also implies their size.&lt;/p&gt;
+
+&lt;p&gt;As a result of these careful choices, a character and its font can be represented
+in just two bytes, with just two bytes of additional overhead for
+maintaining its location in a singly-linked list. This is the absolute
+minimum in which it could be represented.&lt;/p&gt;
+
+&lt;h2 id=&quot;the-size-of-character-nodes-in-my-modern-reimplementation&quot;&gt;The size of character nodes in my “modern” reimplementation&lt;/h2&gt;
+
+&lt;p&gt;Now consider the size of a &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;CharNode&lt;/code&gt; in my “modern”
+reimplementation. Here are the relevant parts of
+the declarations:&lt;/p&gt;
+
+&lt;div class=&quot;language-plaintext highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;// From box_types.hpp
+
+class Node {
+public:
+   ...
+  virtual ~Node() = default;
+  ...
+private:
+    std::unique_ptr&amp;lt;Node&amp;gt; m_link;
+};
+
+// With char as base class, a Font takes one byte
+enum class Font : char {
+   default_font,
+};
+
+// From box_classes.hpp
+
+class CharNode : public Node {
+    ...
+private:
+    Font m_font;
+    char m_char;
+};
+&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
+
+&lt;p&gt;The semantic content of the type, the font and character, require
+the same space as TeX’s design, just two bytes in total. But how much additional
+space is required by this design?&lt;/p&gt;
+
+&lt;p&gt;A &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;std::unique_ptr&lt;/code&gt; takes exactly as much space as a bare pointer
+in the underlying architecture, which in this case is eight bytes.
+In addition, if a class has one or more virtual functions, such
+as the virtual destructor &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~Node()&lt;/code&gt;, an eight-byte pointer
+is required to point to the virtual function table.
+Finally, a type’s length is padded to meet its alignment
+requirements. Because pointers have to be eight-byte aligned,
+the type is padded with six bytes to end on that
+alignment.&lt;/p&gt;
+
+&lt;p&gt;Adding all the above, we get a size of … 24 bytes. Yes,
+this design wraps 2 bytes of actual data inside 22 bytes of
+overhead. Yikes!&lt;/p&gt;
+
+&lt;h2 id=&quot;the-argument-against-this-design&quot;&gt;The argument against this design&lt;/h2&gt;
+
+&lt;p&gt;The critique of this design is straightforward: Spending 22
+bytes of overhead to contain a list of 2-byte values is profligate.
+There simply has to be a better way and of course Knuth
+demonstrated one 40 years ago.&lt;/p&gt;
+
+&lt;h2 id=&quot;the-arguments-in-favour-of-this-design&quot;&gt;The arguments in favour of this design&lt;/h2&gt;
+
+&lt;p&gt;Although the above critique of this design is incontrovertible, we can still find
+some design strengths .&lt;/p&gt;
+
+&lt;p&gt;First, it is far simpler than the original. Where merely
+reimplementing the original design took days and many
+test cases, this design arose straightforwardly from
+the requirements and only took an hour or so to write.
+It is also straightforward to read, following widely-
+used design patterns.&lt;/p&gt;
+
+&lt;p&gt;Second, it is much easier to expand because it separates
+the data structure book-keeping from the content. We can
+easily increase the range of possible fonts or characters
+by specifying a larger datatype and recompiling. This
+would not be nearly so easy in the original TeX design,
+which would require substantial refactoring.&lt;/p&gt;
+
+&lt;p&gt;Increasing the range of characters beyond the 256 afforded by
+a single byte is demonstrably useful in the contemporary world
+of Unicode character sets. Extending the original TeX data
+structures to accommodate &lt;a href=&quot;https://en.wikipedia.org/wiki/UTF-8&quot;&gt;UTF-8&lt;/a&gt; input has led to
+some awkward compromises in the code.&lt;/p&gt;
+
+&lt;p&gt;In the modern design, increases in the representations of the font or character
+can be taken from the current padding without increasing total
+object size. We could increase both to four-byte values, large
+enough to store distinct identities for every font ever created
+and store characters directly in &lt;a href=&quot;https://en.wikipedia.org/wiki/UTF-32&quot;&gt;UTF-32&lt;/a&gt;,
+while still fitting in 24 bytes. Such a change would improve our
+ratio to 16 bytes of overhead for 8 bytes of data.&lt;/p&gt;
+
+&lt;p&gt;Third, the largest share of the overhead, the 16 bytes for two
+pointers, is a consequence of overall architectural decisions
+far beyond the scope of a text formatter. Applications
+such as video editing, with their gigabytes of data, favour
+the adoption of 8-byte pointers. In contrast, TeX will
+typically only need to keep a few pages’ worth of text
+in memory, freeing a page’s representation as soon as
+its has been completely formatted. At most it will have
+a few thousand characters in memory at a time, a size
+that would have been easily handled by 2-byte pointers. It’s not entirely glib
+to claim that our large overhead is just another consequence
+of the industry’s pivot from text to video.&lt;/p&gt;
+
+&lt;p&gt;Finally, the modern implementation is fully type-safe, whereas the
+original has no type checking. This is a real benefit, especially for larger
+code bases and team programming.&lt;/p&gt;
+
+&lt;p&gt;Yet all the above feel more like rationalizations than reasons.
+Even taking them all into account, the critique stings.&lt;/p&gt;
+
+&lt;h2 id=&quot;the-dangers-of-designing-with-abstractions&quot;&gt;The dangers of designing with abstractions&lt;/h2&gt;
+
+&lt;p&gt;There is a larger lesson here. Because he was working directly at the level of
+machine representation, Knuth retained a focus on the size and cost
+of every decision. It was no accident that his characters consume the
+smallest possible space.&lt;/p&gt;
+
+&lt;p&gt;For my part, because I was designing through the abstractions of an
+object hierarchy and runtime memory implementation, I could go three
+months before realizing the cost entailed by those abstractions.
+As noted in the design strengths above, this isn’t entirely a
+failing, as the gain in clarity may be worth the cost. But it
+is a risk that developers must keep in mind whenever designing
+at an abstract level.&lt;/p&gt;
+
+&lt;h2 id=&quot;next-steps&quot;&gt;Next steps&lt;/h2&gt;
+
+&lt;p&gt;For now, I am going to retain this design, inefficient as it is.
+In the next two posts, I want to highlight how one of my favourite
+features of C++ can improve the implementation. Once that is
+complete, I will consider how we might evolve the design to
+reduce the size of a character. This is a further strength
+of abstractions, that they are a start, not an end in
+themselves, and can be refined into more efficient form
+once the overall design is accepted.&lt;/p&gt;
+</content>
+ </entry>
+ 
+ <entry>
+   <title>Part 5: Relearning basic lessons about trees</title>
+   <link href="/2026/12/10/relearning-basic-lessons/"/>
+   <updated>2026-12-10T00:00:00+00:00</updated>
+   <id>/2026/12/10/relearning-basic-lessons</id>
+   <content type="html">&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;&lt;a href=&quot;/2026/11/30/first-benchmarks/&quot;&gt;&amp;lt;- Part 4: First benchmarks&lt;/a&gt;&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;&lt;a href=&quot;/2026/12/15/size-of-a-character/&quot;&gt;Part 6: The size of a character object -&amp;gt; &lt;/a&gt;&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt; &lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt; &lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;And now we come to the embarrassing post. It’s time to admit that:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;For his part, Don Knuth understood his data so well that the simplicity of his
+algorithm obscured its cleverness.&lt;/li&gt;
+  &lt;li&gt;For my part, I had forgotten some basic lessons of second-year data structures.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;Both admissions arose from answering, “How do we minimize stack usage when traversing
+the TeX page data structure?”
+Let’s dive in.&lt;/p&gt;
+
+&lt;!--more--&gt;
+
+&lt;h2 id=&quot;the-tex-data-structure-is-a-tree&quot;&gt;The TeX data structure is a tree&lt;/h2&gt;
+
+&lt;p&gt;Text data is represented as a tree in TeX. Consider a page represented by&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;A single VList, in turn composed of a single paragraph represented by:&lt;/li&gt;
+  &lt;li&gt;A single HList, in turn composed of:&lt;/li&gt;
+  &lt;li&gt;A sequence of displayable values, represented by CharNodes, a Ligature, and a discretionary line break.&lt;/li&gt;
+  &lt;li&gt;A Ligature comprised of two CharNodes.&lt;/li&gt;
+  &lt;li&gt;A discretionary line break comprised of two children, the first representing the text before the
+line break, the second the text after.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;Internally, this will be represented as follows:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-sample-list-representation.png&quot; alt=&quot;Diagram of VList tree&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;Peer nodes are listed on the same line, while child nodes are listed below their parents.
+Although the horizontal layout obscures the structure a bit, this is clearly a tree.&lt;/p&gt;
+
+&lt;p&gt;In both the original and modern implementations, each node in the above tree is dynamically
+allocated and freed. The original version implements a bespoke allocator from a fixed
+array, while the modern version uses the memory allocator provided by the C++ language
+runtime.&lt;/p&gt;
+
+&lt;h2 id=&quot;freeing-the-nodes-of-a-tree&quot;&gt;Freeing the nodes of a tree&lt;/h2&gt;
+
+&lt;p&gt;Consider how we might free the nodes of the above tree once it is no longer needed.
+We have to do a &lt;a href=&quot;https://en.wikipedia.org/wiki/Tree_traversal&quot;&gt;post-order traversal&lt;/a&gt;
+of the tree, freeing each child before freeing its parent.&lt;/p&gt;
+
+&lt;p&gt;Performing such a traversal requires maintaining a stack, whether the runtime frame stack
+required by recursive function calls or an explicit stack referenced by nonrecursive
+routines. Estimating the maximum depth of that stack is a standard topic of
+second-year data structure courses: The stack must have at least as many entries
+as the tree’s maximum depth.&lt;/p&gt;
+
+&lt;p&gt;For a balanced tree, that maximum depth will be logarithmic in the tree’s node count.
+But reviewing the above structure, we see that it’s far from balanced—the list of
+characters within the paragraph will be quite long, while the path from VList to
+the page’s final paragraph will typically be short. If we use a straightforward
+post-order traversal algorithm, we will require a stack size closer to the actual node
+count than to its log.&lt;/p&gt;
+
+&lt;h2 id=&quot;knuths-solution&quot;&gt;Knuth’s solution&lt;/h2&gt;
+
+&lt;p&gt;Knuth solved this problem by exploiting a regularity in the structure of a text
+page. The long lists representing a paragraph will be mostly comprised of
+character nodes, leaves without children, together with occasional special nodes such as
+ligatures and discretionary breaks, whose children in turn are short lists.
+The max stack depth is set by the longest list of characters.&lt;/p&gt;
+
+&lt;p&gt;Character nodes have an additional useful property: Because they are leaves, we
+will never return to them and can free them as soon as we visit them, without
+saving their location on the stack.&lt;/p&gt;
+
+&lt;p&gt;Knuth’s &lt;em&gt;flush_node_list()&lt;/em&gt; (Section 202) exploits this, as does
+&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/a2ef85d71c930667ba8b907a78b969d9f94870ee/original-approach/destroying_boxes.cpp#L48-L123&quot;&gt;my reimplementation in C++&lt;/a&gt;.
+The function is written
+as a loop, freeing leaf nodes immediately, only calling itself recursively
+to free children of parent nodes. As a result, the function’s recursive depth
+is small and fits easily within the space reserved for the frame stack.&lt;/p&gt;
+
+&lt;p&gt;Knuth’s description does not explicitly note the stack implications, but
+he points out,&lt;/p&gt;
+
+&lt;blockquote&gt;
+In practice, the nodes deleted are usually charnodes (about 2/3 of the time),
+and they are glue nodes in about half of the remaining cases. [Section&amp;nbsp;202]
+&lt;/blockquote&gt;
+
+&lt;h2 id=&quot;issues-in-the-modern-implementation&quot;&gt;Issues in the “modern” implementation&lt;/h2&gt;
+
+&lt;p&gt;My “modern” implementation uses C++ 11’s &lt;a href=&quot;https://www.cppreference.com/cpp/memory/unique_ptr&quot;&gt;unique_ptr&amp;lt;T&amp;gt;&lt;/a&gt;
+feature. Unlike basic pointers in C/C++, a &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;unique_ptr&amp;lt;T&amp;gt;&lt;/code&gt; &lt;em&gt;owns&lt;/em&gt; the value it
+points to. Whenever &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~unique_ptr()&lt;/code&gt; is called to delete the pointer, it in
+turn calls the destructor for the value pointed-to. This prevents the possibility of
+memory leaks, at the expense of some greater complexity, such as the requirement to
+&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;std::move()&lt;/code&gt; values rather than simply copying them.&lt;/p&gt;
+
+&lt;p&gt;In my original design, I exploited this feature to free up lists by default: When
+the topmost &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;VListPtr&lt;/code&gt; goes out of scope, it calls the
+destructor &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~VList()&lt;/code&gt; to delete its associated list. That destructor
+in turn calls &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~HListPtr()&lt;/code&gt;, which in turn destroys its associated list
+by calling &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;~HList()&lt;/code&gt;. The result is a cascade of destructors, deleting
+every &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;Node&lt;/code&gt; reachable from the root &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;VList&lt;/code&gt;. Elegant. Guaranteed to 
+clean up for any exit other than immediate process kill from the operating
+system. Built in to the language.&lt;/p&gt;
+
+&lt;p&gt;And a typical newbie mistake.&lt;/p&gt;
+
+&lt;p&gt;Perhaps the earlier discussion has primed you to
+see the problem: That cascade of destructors is a sequence of recursive calls,
+with maximum depth equal to the longest list in the tree. It will work fine
+for small lists but segfault or other OS-level failure for large lists,
+which cause a stack overflow.&lt;/p&gt;
+
+&lt;p&gt;I made the same mistake over a decade ago when I first used &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;unique_ptr&amp;lt;T&amp;gt;&lt;/code&gt;. I
+wrote a simple binary tree and marvelled over its guaranteed deletion. Then
+I built a larger tree and spent hours tracking the source of the resulting
+segfault.&lt;/p&gt;
+
+&lt;p&gt;Fortunately, Knuth’s design provides a path to solving the problem, at
+the expense of writing an explicit &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/a2ef85d71c930667ba8b907a78b969d9f94870ee/modern-approach/box_types.cpp#L22-L31&quot;&gt;delete_list()&lt;/a&gt; function that
+loops over leaf nodes and calls the appropriate destructor for
+parent nodes. The actual code is a bit subtle, relying on
+&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;unique_ptr&amp;lt;T&amp;gt;.release()&lt;/code&gt; and the semantics of ownership. See
+the linked code for details.&lt;/p&gt;
+
+&lt;h3 id=&quot;but-traversing-the-list-doesnt-fail&quot;&gt;But traversing the list doesn’t fail&lt;/h3&gt;
+
+&lt;p&gt;In &lt;a href=&quot;https://kirkpatricktech.org/2026/11/30/first-benchmarks/&quot;&gt;Part 4&lt;/a&gt;,
+I located the problem in the wrong place. I worried that the recursive traversal
+algorithm would overflow the stack but missed the recursion inherent in the
+default calls to destructors. However, in actual tests with extremely long lists
+(600,000 entries), the traversal algorithm ran to success while the destructor
+algorithm overflowed. In reviewing the compiled object code, it appears
+that the structure of my traversal routines allowed the optimizer to generate
+a tail call when leaves are destroyed, essentially implementing Knuth’s
+algorithm “under the hood”. Clever optimizer!  Unfortunately, the semantics
+of destructor calls does not enable that optimization, requiring instead an
+actual refactoring by a programmer. I may go into more details on this in a future post.&lt;/p&gt;
+
+&lt;p&gt;In any case, once I had implemented the nonrecursive approach for the
+destructors, it was a simple change to modify the traversal code in
+the same way.&lt;/p&gt;
+
+&lt;h2 id=&quot;benchmark-results&quot;&gt;Benchmark results&lt;/h2&gt;
+
+&lt;p&gt;How do the revised algorithms compare to the originals?  Let’s benchmark!&lt;/p&gt;
+
+&lt;p&gt;The results disappointed me:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-low-traversal-o3-tail-call.png&quot; alt=&quot;Plot of three regression lines, original, modern, and modern with tail-call at -O3&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;The nonrecursive algorithms are slower than the recursive ones, both for creation/deletion
+(and the two versions differ only in deletion, so it is the new approach to deletion that
+is slower) and for traversal.&lt;/p&gt;
+
+&lt;p&gt;The effects of the nonrecursive destruction algorithm are clearer when we compare just
+the create/delete times for modern and modern-with-tail-call:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-traversals-0-recursive-non-recursive-means-with-95-pct-cis.png&quot; alt=&quot;Plot of means and nonparametric 95% CIs for recursive and nonrecursive modern, -O3&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;The nonrecursive destructor adds 40 ns to the create/delete time for a simple list.
+It is more stable though, without the extreme instances we find with the recursive
+destructors.&lt;/p&gt;
+
+&lt;h2 id=&quot;conclusion&quot;&gt;Conclusion&lt;/h2&gt;
+
+&lt;p&gt;Refactoring our traversal algorithms, including the traversal implicit in list
+destruction, made our algorithms stack-safe but less efficient. I’m disappointed
+that we didn’t achieve both greater safety and improved performance but the
+benchmark results are persuasive. For use cases with consistently short lists
+but requiring highest possible performance, the recursive version might
+be preferred. For typical TeX uses though, where the lists could become quite
+long, safety seems more valuable than nanosecond-level improvements, so
+the nonrecursive approach seems recommended. And of course, that’s simply
+confirming the choice Knuth made over forty years ago!&lt;/p&gt;
+
+&lt;p&gt;Some questions remain:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;What exactly enabled the compiler to optimze the traversal algorithm
+into a tail call but prevented a similar optimization for the destructors?&lt;/li&gt;
+  &lt;li&gt;Can we improve performance using the custom memory management tools
+listed in the conclusion to &lt;a href=&quot;/2026/11/30/first-benchmarks/&quot;&gt;Part 4&lt;/a&gt;?&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;I’ll tackle one of these in the next post.&lt;/p&gt;
+</content>
+ </entry>
+ 
+ <entry>
+   <title>Part 4: First benchmarks</title>
+   <link href="/2026/11/30/first-benchmarks/"/>
+   <updated>2026-11-30T00:00:00+00:00</updated>
+   <id>/2026/11/30/first-benchmarks</id>
+   <content type="html">&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;&lt;a href=&quot;/2026/11/17/benchmark-harness/&quot;&gt;&amp;lt;- Part 3: Building the benchmark harness&lt;/a&gt;&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;&lt;a href=&quot;/2026/12/10/relearning-basic-lessons/&quot;&gt;Part 5: Relearning basic lessons -&amp;gt;&lt;/a&gt;&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt; &lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt; &lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;Now that we have a harness to systematically capture our results for later analysis,
+we can begin comparing the performance of an implementation of TeX’s data structures
+in the original, 1980’s C style, with that of an implementation in modern C++ style.
+It turns out that even casually-designed benchmarks can contribute useful results.&lt;/p&gt;
+
+&lt;!--more--&gt;
+
+&lt;p&gt;To summarize the discussion so far, TeX’s original Pascal code implemented all
+the data structures from scratch, using WEB macros to make accessing the
+data superficially similar to higher-level constructs. The original code did
+not even use the facilities already available in Pascal, such as records
+or dynamic memory, let alone concepts that were developed later such
+as objects and class hierarchies. While this choice was justifiable
+under the constraints of the early 1980s, it appears dated and
+obscure viewed through the expectations of contemporary programming style.&lt;/p&gt;
+
+&lt;p&gt;In &lt;a href=&quot;/2026/09/28/reimplementing-the-tex-data-structures/&quot;&gt;Part 2&lt;/a&gt;, I
+reimplemented these basic data structures twice in C++, once in a style
+closely resembling the original Pascal, once using the modern features
+of C++ 23 to the fullest. Comparing the source code, I found
+the modern version superior: more readable, shorter, and more able
+to benefit from static type checking.&lt;/p&gt;
+
+&lt;p&gt;What about runtime performance, though? There are potential
+arguments for either version to be slower. The older style
+might not be well-matched to modern architectures, with
+their pipelining, prefetching, and deep memory hierarchy,
+while the newer style might introduce inefficiences by
+its multiple layers of abstraction. To answer this
+question, we need to actually benchmark the respective
+performance of the two implementations.&lt;/p&gt;
+
+&lt;h2 id=&quot;potential-benchmarking-approaches&quot;&gt;Potential benchmarking approaches&lt;/h2&gt;
+
+&lt;p&gt;There are many ways we could benchmark these
+implementations. One approach would be to compare them
+as general data structures, storing a variety of data in them
+and testing a range of access patterns, such as random versus
+sequential access.&lt;/p&gt;
+
+&lt;p&gt;But the structures are tailored to the needs of TeX. The
+data types are not general but are the specific box types
+required for text layout and the access patterns are always
+sequential. A more appropriate comparison would call these
+implementations in the patterns typically required by TeX.&lt;/p&gt;
+
+&lt;p&gt;The most accurate way to simulate TeX’s patterns would be to
+instrument TeX itself as it formats one or more documents,
+recording every time it creates, accesses, and deletes an
+item from these structures. Then a benchmark would call
+each implementation in exactly the same sequence, comparing
+execution time.&lt;/p&gt;
+
+&lt;p&gt;Instrumenting TeX this way would be a big effort. Just &lt;em&gt;building&lt;/em&gt;
+TeX, without any change, requires installing an expansive,
+idiosyncratic toolchain and running complex Makefiles. For this
+casual project that is far too much work.&lt;/p&gt;
+
+&lt;p&gt;A simpler, albeit less accurate, comparison can be made instead by
+calling the implementations in a pattern that mimics our expectations
+of how TeX works. Less definitive in outcome but easier to implement, this is
+the approach I chose.&lt;/p&gt;
+
+&lt;h2 id=&quot;a-first-set-of-simple-benchmarks&quot;&gt;A first set of simple benchmarks&lt;/h2&gt;
+
+&lt;p&gt;TeX will use these data structures according to the following
+typical sequence:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;Create a list of boxes.&lt;/li&gt;
+  &lt;li&gt;Run sequentially through the list once or a handful of times.&lt;/li&gt;
+  &lt;li&gt;Delete the list.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;p&gt;TeX is unlikely to run through a list more than a small number of
+times and will never attempt random access, given that they are
+linked lists.&lt;/p&gt;
+
+&lt;p&gt;&lt;em&gt;Side note:&lt;/em&gt; As described in &lt;a href=&quot;/2026/09/28/reimplementing-the-tex-data-structures/&quot;&gt;Part 2&lt;/a&gt;, there
+are additional TeX data structures not implemented in my
+sample code. These structures, such as the string table
+or table of equivalents, will have very different access
+patterns, including random access.&lt;/p&gt;
+
+&lt;p&gt;Given these patterns, a good first attempt at benchmarking
+can take this form:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;Create a list comprising one box of every type, each initialized
+to a typical value.&lt;/li&gt;
+  &lt;li&gt;Traverse the list zero or more times.&lt;/li&gt;
+  &lt;li&gt;Delete the list.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;p&gt;We include traversing the list zero times because that tells us the cost of simply creating and
+deleting lists. We might expect the original implementation to
+be faster, given that it uses a simple
+bespoke dynamic memory pool tailored to TeX’s needs, while the
+modern approach uses the general-purpose allocator provided by
+the compiler’s runtime.&lt;/p&gt;
+
+&lt;p&gt;Varying the number of list traversals allows us to compare how
+well each implementation supports efficient list access. The
+original implementation uses a &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/traverse.cpp#L27-L95&quot;&gt;single function and array lookups&lt;/a&gt;,
+while the modern implementation uses &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_classes.cpp#L22-L104&quot;&gt;overloaded virtual functions&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;The benchmarks vary the traversal count by 0, 1, 10, 20, 40, 60, and 100 traversals.&lt;/p&gt;
+
+&lt;h3 id=&quot;other-considerations&quot;&gt;Other considerations&lt;/h3&gt;
+
+&lt;p&gt;Some items to keep in mind:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;
+    &lt;p&gt;The lists in these initial benchmarks are much smaller than the
+lists in a production run of TeX. Typically, it will
+be processing a list of boxes and tokens comprising an entire page. Note that the &lt;code&gt;traversals&lt;/code&gt; parameter to
+the current benchmarks refers to the number of times the
+benchmark will traverse a single instance of a short list, not
+the length of the list to be traversed.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;As described in &lt;a href=&quot;https://kirkpatricktech.org/2026/11/17/benchmark-harness/&quot;&gt;Part 3&lt;/a&gt;
+the Catch2 benchmark code warms up the processor cache and
+lower levels of the memory hierarchy before the first timing
+run, so the results should reflect a consistently warm cache.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;In the modern implementation, traversals of lists of
+&lt;code&gt;Node&lt;/code&gt; objects are performed by recursive
+calls to &lt;code&gt;Node::traverse_node()&lt;/code&gt; (for example,
+&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_classes.cpp#L27&quot;&gt;this call in &lt;code&gt;List::traverse_node()&lt;/code&gt;&lt;/a&gt;).
+This is fine for the short lists in these first benchmarks
+but would risk stack overflow when applied to lists of
+representative length from actual TeX runs. Future
+benchmarks should replace the recursion with a loop.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2 id=&quot;results-for-unoptimized-code&quot;&gt;Results for unoptimized code&lt;/h2&gt;
+
+&lt;p&gt;The timings for the original style compiled with &lt;code&gt;-O0&lt;/code&gt;
+follow a tight pattern:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-original-o0.png&quot; alt=&quot;Plot of points and regression for Original -O0&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;The points are tightly clustered and closely follow the
+line of the linear regression. The times required for
+combined creation / deletion of the short list, as well
+as the time for a single traversal, are clearly consistent.&lt;/p&gt;
+
+&lt;p&gt;The timings for the modern style compiled with &lt;code&gt;-O0&lt;/code&gt;
+follow a similar pattern:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-modern-o0.png&quot; alt=&quot;Plot of points and regression for Modern -O0&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;These points seem to have a slightlight larger spread at the
+higher traversal counts than the original style but overall
+this code also seems highly consistent.&lt;/p&gt;
+
+&lt;p&gt;Comparing the scales of the Y axes shows that the modern
+code is substantially slower than the original; we shall
+compare these in more detail in the next section.&lt;/p&gt;
+
+&lt;h2 id=&quot;results-for-all-versions-of-the-code&quot;&gt;Results for all versions of the code&lt;/h2&gt;
+
+&lt;p&gt;Plotting both versions of the code, compiled both with no
+optimization and highest optimization, reveals clear
+patterns. At this scale, the individual points are just
+texture along the regression lines, so I’ll only
+plot the lines:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-all-versions-regression.png&quot; alt=&quot;Plot of four regression lines, original and modern at -O0 and -O3&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;The patterns:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;
+    &lt;p&gt;Going from unoptimized to highly-optimized makes a big
+difference for the original code and an even bigger difference
+for the modern code. The improvement for the original code
+will in part be due to the replacement of external function
+calls with inline code, as described in detail in &lt;a href=&quot;/2026/09/28/reimplementing-the-tex-data-structures/&quot;&gt;Part 2&lt;/a&gt;.
+The source of the greater improvement in the modern code
+is less obvious, given its simpler source structure.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Optimization reverses the relative ordering of the two
+approaches: For unoptimized versions, the original code
+is faster while for the optimized versions, the modern
+code is faster, at least for higher traversal counts.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;For low traversal counts, the plot provides no clear
+indication of which optimized version is faster. I’ll explore this
+in detail in the next section.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;As a practical matter, there’s not that much difference
+between the two versions when compiled with the highest
+optimization.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;As an initial assessment of the potential impact of
+system noise, I ran the unoptimized modern code, which is the slowest
+of all versions, while playing a YouTube video.
+There was no observable change in the timings.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2 id=&quot;list-creation--deletion-at--o3&quot;&gt;List creation / deletion at -O3&lt;/h2&gt;
+
+&lt;p&gt;When the traversal count is 0, the benchmarks estimate
+the time to create and delete the short list. This benchmark
+was run 20 times for each code style at highest optimization,
+producing 20 estimates of the mean with a nonparametric
+95% confidence interval. Sorting each list in ascending
+order of means and plotting the means with their intervals
+shows a consistent pattern:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-traversals-0-means-with-95-pct-cis.png&quot; alt=&quot;Plot of means and nonparametric 95% CIs for -O3&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;There’s no good way to tease out a significance test from
+such a plot, due to the obvious dependence of each estimate
+(separate estimates of the same process), the heteroscedascity (unequal variances), and the multiple
+comparisons implied by comparing sorted values.&lt;/p&gt;
+
+&lt;p&gt;We can, however derive a general conclusion that the
+modern code is about 50 ns slower to create and
+delete the list than the original code. The intercepts for
+the regression lines agree: 198 ns for original,
+257 ns for modern. I’m
+surprised by this—and frankly a bit disappointed—but the
+estimates are consistent.&lt;/p&gt;
+
+&lt;h2 id=&quot;how-many-traversals-does-it-take-for-modern-to-be-faster&quot;&gt;How many traversals does it take for modern to be faster?&lt;/h2&gt;
+
+&lt;p&gt;Plotting the lower traversal counts for the optimized
+versions shows where their speeds cross:&lt;/p&gt;
+
+&lt;p&gt;&lt;img src=&quot;/assets/images/tex-low-traversal-o3.png&quot; alt=&quot;Plot of optimized versions, from 0 to 20 traversals&quot; /&gt;&lt;/p&gt;
+
+&lt;p&gt;The more efficient traversals of the modern version make
+it faster than the original for 5 or more traversals. I am
+also surprised by this result. Offhand, I don’t see why either
+version should be particularly faster at traversal.&lt;/p&gt;
+
+&lt;h2 id=&quot;conclusions-and-future-questions&quot;&gt;Conclusions and future questions&lt;/h2&gt;
+
+&lt;p&gt;For production code, the important comparison is for optimized
+code, compiled at &lt;code&gt;&amp;#x2011;O3&lt;/code&gt;. With optimization, there really isn’t an appreciable
+difference between the versions. The original version is
+faster at creating and deleting the short list, while the
+modern version is faster at traversing the list. By the
+time we make 5 traversals, the modern version is consistently
+faster, though to repeat, neither improvement is likely to
+make a practical difference.&lt;/p&gt;
+
+&lt;p&gt;We can summarize the above succinctly: When it comes to
+data structures, don’t bet against Don Knuth.&lt;/p&gt;
+
+&lt;p&gt;These results are not definitive, of course. No benchmark
+ever can be. They suggest some followup questions:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;How would the two approaches compare on a longer list,
+more representative of the lists actually processed by
+Tex?&lt;/li&gt;
+  &lt;li&gt;How do the two list creation version compare alone? How about
+list deletion?&lt;/li&gt;
+  &lt;li&gt;What changes does the optimizer make to produce such
+dramatic changes in both versions, especially in the
+modern version?&lt;/li&gt;
+  &lt;li&gt;Can we improve the modern version’s performance by using
+C++ features that allow the programmer to replace the
+standard dynamic memory allocation runtime with bespoke
+alternatives tailored to this specific data structure?
+Two possibilities are &lt;a href=&quot;https://www.cppreference.com/cpp/memory/new&quot;&gt;overriding new and delete&lt;/a&gt; and
+&lt;a href=&quot;https://www.cppreference.com/cpp/memory/polymorphic_allocator&quot;&gt;polymorphic allocators&lt;/a&gt;.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;p&gt;I’ll explore these questions in future posts.&lt;/p&gt;
+
+&lt;h2 id=&quot;appendix-links-to-benchmarking-code&quot;&gt;Appendix: Links to benchmarking code&lt;/h2&gt;
+
+&lt;p&gt;Original style:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/benchmarks.cpp#L32-L53&quot;&gt;Benchmarks&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/original-approach/traverse.cpp#L27-L95&quot;&gt;List traversal&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;Modern style:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/benchmarks.cpp#L19-L37&quot;&gt;Benchmarks&lt;/a&gt;&lt;/li&gt;
+  &lt;li&gt;List traversal
+    &lt;ul&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_types.cpp#L17-L24&quot;&gt;Parent class &lt;code&gt;Node&lt;/code&gt;&lt;/a&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/0fd449aacdb9777d9f261f4854a4f165f8391d9a/modern-approach/box_classes.cpp#L22-L104&quot;&gt;Derived classes for box types&lt;/a&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/336a744754b7d7278c5066ab10c2bc6ff19d2f44/original-bms.sh&quot;&gt;Shell script for running benchmarks&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/336a744754b7d7278c5066ab10c2bc6ff19d2f44/analysis.ipynb&quot;&gt;Juptyer notebook for analysis&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/336a744754b7d7278c5066ab10c2bc6ff19d2f44/benchmarks.csv&quot;&gt;Raw data from benchmarks&lt;/a&gt;&lt;/p&gt;
+</content>
+ </entry>
+ 
+ <entry>
+   <title>Part 3: Building the benchmark harness</title>
+   <link href="/2026/11/17/benchmark-harness/"/>
+   <updated>2026-11-17T00:00:00+00:00</updated>
+   <id>/2026/11/17/benchmark-harness</id>
+   <content type="html">&lt;table&gt;
+  &lt;thead&gt;
+    &lt;tr&gt;
+      &lt;th style=&quot;text-align: left&quot;&gt;&lt;a href=&quot;/2026/09/28/reimplementing-the-tex-data-structures/&quot;&gt;&amp;lt;- Part 2: Reimplementing the TeX data structures in C++&lt;/a&gt;&lt;/th&gt;
+      &lt;th style=&quot;text-align: right&quot;&gt;&lt;a href=&quot;/2026/11/30/first-benchmarks/&quot;&gt;Part 4: The first benchmarks -&amp;gt;&lt;/a&gt;&lt;/th&gt;
+    &lt;/tr&gt;
+  &lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;
+      &lt;td style=&quot;text-align: left&quot;&gt; &lt;/td&gt;
+      &lt;td style=&quot;text-align: right&quot;&gt; &lt;/td&gt;
+    &lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;p&gt;&lt;strong&gt;Updated Dec. 10, 2026:&lt;/strong&gt; Added description of new &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;warnings&lt;/code&gt; column to CSV file.&lt;/p&gt;
 
 &lt;p&gt;Benchmarks purport to give generalizable results. We don’t really care that one
 specific run, of a specific program, on a specific machine configuration,
@@ -111,16 +849,16 @@ producing the time required for a single iteration.&lt;/li&gt;
   &lt;li&gt;Analyze the samples.&lt;/li&gt;
 &lt;/ol&gt;
 
-&lt;p&gt;These steps are executed by function &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7316-L7351&quot;&gt;Catch::Benchmark::Benchmark::run()&lt;/a&gt;:&lt;/p&gt;
+&lt;p&gt;These steps are executed by function &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7316-L7351&quot;&gt;Catch::Benchmark::Benchmark::run()&lt;/a&gt;:&lt;/p&gt;
 
 &lt;ul&gt;
   &lt;li&gt;Steps 1 and 2 are performed by calling function
-&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7168-L7180&quot;&gt;Catch::Benchmark::Detail::measure_environment()&lt;/a&gt;.
+&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7168-L7180&quot;&gt;Catch::Benchmark::Detail::measure_environment()&lt;/a&gt;.
 The estimates are only done once, before the first benchmark, then saved and reused
 for any succeeding benchmarks.&lt;/li&gt;
-  &lt;li&gt;Steps 3 and the first half of Step 4 are performed by calling function &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7307-L7313&quot;&gt;Catch::Benchmark::Benchmark::prepare()&lt;/a&gt;.&lt;/li&gt;
-  &lt;li&gt;The second half of Step 4 and all of Step 5 are performed by calling function &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L6918-L6932&quot;&gt;Catch::Benchmark::ExecutionPlan::run()&lt;/a&gt;.&lt;/li&gt;
-  &lt;li&gt;Step 6 is performed by calling function&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7237-L7284&quot;&gt;Catch::Benchmark::Detail::analyse()&lt;/a&gt;.&lt;/li&gt;
+  &lt;li&gt;Steps 3 and the first half of Step 4 are performed by calling function &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7307-L7313&quot;&gt;Catch::Benchmark::Benchmark::prepare()&lt;/a&gt;.&lt;/li&gt;
+  &lt;li&gt;The second half of Step 4 and all of Step 5 are performed by calling function &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L6918-L6932&quot;&gt;Catch::Benchmark::ExecutionPlan::run()&lt;/a&gt;.&lt;/li&gt;
+  &lt;li&gt;Step 6 is performed by calling function&lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7237-L7284&quot;&gt;Catch::Benchmark::Detail::analyse()&lt;/a&gt;.&lt;/li&gt;
 &lt;/ul&gt;
 
 &lt;p&gt;An interesting note about the clock tick estimation (Step 1):
@@ -337,6 +1075,9 @@ fence criterion of 1.5 * IQR. See Appendix 1.&lt;/li&gt;
 fence criterion of 1.5 * IQR. See Appendix 1.&lt;/li&gt;
   &lt;li&gt;&lt;strong&gt;outliers_high_severe&lt;/strong&gt;: Count of high outliers meeting the Tukey
 fence criterion of 3 * IQR. See Appendix 1.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;warnings&lt;/strong&gt;: Any messages output before or after the benchmark
+by the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;WARN&lt;/code&gt; macro. See the &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/7a9db838177f78212d3853f065e0c0f49aec12f0/README.md#recording-computed-values-from-a-benchmark-run-via-warn&quot;&gt;README section&lt;/a&gt;
+for details.&lt;/li&gt;
 &lt;/ul&gt;
 
 &lt;p&gt;The above entries record all the factors that might vary between
@@ -379,7 +1120,7 @@ the computations.&lt;/p&gt;
 
 &lt;p&gt;The  benchmark code estimates point values and 95% confidence intervals each for the mean and
 standard deviation of every benchmark. These estimates are computed using the bias-corrected and accelerated (BCa) bootstrap.
-For details, read the &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7038-L7075&quot;&gt;Catch::Benchmark::Detail::bootstrap()&lt;/a&gt; code
+For details, read the &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7038-L7075&quot;&gt;Catch::Benchmark::Detail::bootstrap()&lt;/a&gt; code
 alongside the section “Approach #3: Bias corrected and accelerated (BCa) bootstrap”
 of Erik Drysdale’s &lt;a href=&quot;https://www.erikdrysdale.com/bca_python/&quot;&gt;“Implementing the bias-corrected and accelerated bootstrap in Python”&lt;/a&gt;.&lt;/p&gt;
 
@@ -388,9 +1129,9 @@ of Erik Drysdale’s &lt;a href=&quot;https://www.erikdrysdale.com/bca_python/&q
 &lt;p&gt;The estimates of the mean and standard deviation are supplemented with two analyses of outliers. The first analysis uses &lt;a href=&quot;https://aakinshin.net/posts/tukey-outlier-probability/&quot;&gt;Tukey’s fence criterion&lt;/a&gt;
 to count the number of “mild outliers”, defined as 1.5 times the IQR from the 25th or 75th percentiles,
 and “severe outliers”, defined as 3 times the IQR from the 25th or 75th percentiles
-(see &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L6967-L6988&quot;&gt;classify_outliers()&lt;/a&gt;).&lt;/p&gt;
+(see &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L6967-L6988&quot;&gt;classify_outliers()&lt;/a&gt;).&lt;/p&gt;
 
-&lt;p&gt;The second analysis uses a formula (see &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/main/include/catch2.hpp#L7784-L7808&quot;&gt;outlier_variance()&lt;/a&gt;)
+&lt;p&gt;The second analysis uses a formula (see &lt;a href=&quot;https://github.com/tedkirkpatrick/tex-memory/blob/6997a119a7e8971c1ee05d27b89192e203e3a6dc/include/catch2.hpp#L7784-L7808&quot;&gt;outlier_variance()&lt;/a&gt;)
 whose provenance I have not tracked down.
 The formula takes the estimates of the mean and sample deviation, together with the sample size,
 and computes a modified variance assuming one sample value was substantially far from the mean.
@@ -446,9 +1187,9 @@ is a plausible use case, as it’s a simple way to distribute the code.&lt;/p&gt
  
  <entry>
    <title>Part 2: Reimplementing the TeX data structures in C++</title>
-   <link href="http://0.0.0.0:5000/2026/09/28/reimplementing-the-tex-data-structures/"/>
+   <link href="/2026/09/28/reimplementing-the-tex-data-structures/"/>
    <updated>2026-09-28T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2026/09/28/reimplementing-the-tex-data-structures</id>
+   <id>/2026/09/28/reimplementing-the-tex-data-structures</id>
    <content type="html">&lt;table&gt;
   &lt;thead&gt;
     &lt;tr&gt;
@@ -969,9 +1710,9 @@ to meet them.&lt;/p&gt;
  
  <entry>
    <title>Reading "TeX: The Program" in 2026</title>
-   <link href="http://0.0.0.0:5000/2026/09/03/reading-tex-the-program/"/>
+   <link href="/2026/09/03/reading-tex-the-program/"/>
    <updated>2026-09-03T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2026/09/03/reading-tex-the-program</id>
+   <id>/2026/09/03/reading-tex-the-program</id>
    <content type="html">&lt;table&gt;
   &lt;thead&gt;
     &lt;tr&gt;
@@ -1637,9 +2378,9 @@ Along the way, I just may rediscover the fun in this work.&lt;/p&gt;
  
  <entry>
    <title>How much information is retained in an average of percentiles?</title>
-   <link href="http://0.0.0.0:5000/2021/09/02/averages-of-percentiles/"/>
+   <link href="/2021/09/02/averages-of-percentiles/"/>
    <updated>2021-09-02T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/09/02/averages-of-percentiles</id>
+   <id>/2021/09/02/averages-of-percentiles</id>
    <content type="html">&lt;p&gt;Experienced performance analysts caution against taking averages of
 percentiles. Gil Tene’s famous 2015 Strange Loop talk,
 &lt;a href=&quot;https://www.youtube.com/watch?v=lJ8ydIuPFeU?&amp;quot;start=482&quot;&gt;“How NOT to Measure Latency”&lt;/a&gt;,
@@ -2049,9 +2790,9 @@ apply and so the proof holds.&lt;/p&gt;
  
  <entry>
    <title>AWS Outpost vs. Oracle Region @ Customer: How do they differ?</title>
-   <link href="http://0.0.0.0:5000/2021/07/10/outpost-vs-region-at-customer/"/>
+   <link href="/2021/07/10/outpost-vs-region-at-customer/"/>
    <updated>2021-07-10T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/07/10/outpost-vs-region-at-customer</id>
+   <id>/2021/07/10/outpost-vs-region-at-customer</id>
    <content type="html">&lt;p&gt;Cloud vendors are rolling out products that place proprietary
 hardware in customer’s datacentres, delivering a selection of the
 vendor’s cloud services from the customer’s datacentre. These new
@@ -2375,9 +3116,9 @@ to handle these use cases as well.&lt;/p&gt;
  
  <entry>
    <title>The 'Descriptive' versus 'Prescriptive' distinction is irrelevant for actual writing</title>
-   <link href="http://0.0.0.0:5000/2021/06/13/prescriptive-descriptive/"/>
+   <link href="/2021/06/13/prescriptive-descriptive/"/>
    <updated>2021-06-13T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/06/13/prescriptive-descriptive</id>
+   <id>/2021/06/13/prescriptive-descriptive</id>
    <content type="html">&lt;p&gt;I sometimes get asked whether I’m a “prescriptivist” or
 “descriptivist”, or—worse still—labelled as one. This has always
 struck me as beside the point. In none of my roles, not as a writer,
@@ -2754,9 +3495,9 @@ simply distract from that fundamental task.&lt;/p&gt;
  
  <entry>
    <title>Designs don't have "superpowers"</title>
-   <link href="http://0.0.0.0:5000/2021/06/03/superpower/"/>
+   <link href="/2021/06/03/superpower/"/>
    <updated>2021-06-03T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/06/03/superpower</id>
+   <id>/2021/06/03/superpower</id>
    <content type="html">&lt;p&gt;Time for another rant about a word seeing increased use in technical
 discussions (and elsewhere): &lt;em&gt;superpower&lt;/em&gt;. It just doesn’t mean what
 people imply it means.&lt;/p&gt;
@@ -2818,9 +3559,9 @@ can I say? I’m a work in progress.&lt;/p&gt;
  
  <entry>
    <title>"Opinionated" design as design rationale</title>
-   <link href="http://0.0.0.0:5000/2021/05/31/opinionated-designs/"/>
+   <link href="/2021/05/31/opinionated-designs/"/>
    <updated>2021-05-31T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/05/31/opinionated-designs</id>
+   <id>/2021/05/31/opinionated-designs</id>
    <content type="html">&lt;p&gt;I see increasing use of the phrase “opinionated design”, frequent
 enough to risk it becoming a
 &lt;a href=&quot;https://www.thoughtco.com/vogue-word-1692599&quot;&gt;vogue word&lt;/a&gt; in our
@@ -3025,9 +3766,9 @@ usage. Other users may find it awkward for their purposes.&lt;/p&gt;
  
  <entry>
    <title>The <i>external</i> interfaces to Kubernetes ingress</title>
-   <link href="http://0.0.0.0:5000/2021/05/18/external-interfaces-to-kubernetes/"/>
+   <link href="/2021/05/18/external-interfaces-to-kubernetes/"/>
    <updated>2021-05-18T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/05/18/external-interfaces-to-kubernetes</id>
+   <id>/2021/05/18/external-interfaces-to-kubernetes</id>
    <content type="html">&lt;p&gt;Defining a Kubernetes ingress seems simple enough: Define a YAML file
 and you’re good. But that only defines the interface from services &lt;em&gt;inside&lt;/em&gt; the
 cluster to whatever external agent is connecting external client
@@ -3136,9 +3877,9 @@ address to a service inside the cluster.&lt;/p&gt;
  
  <entry>
    <title>Three rings of abstraction in Kubernetes</title>
-   <link href="http://0.0.0.0:5000/2021/05/17/three-rings-of-kubernetes/"/>
+   <link href="/2021/05/17/three-rings-of-kubernetes/"/>
    <updated>2021-05-17T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/05/17/three-rings-of-kubernetes</id>
+   <id>/2021/05/17/three-rings-of-kubernetes</id>
    <content type="html">&lt;p&gt;A common analogy for Kubernetes presents it as “the operating system
 for microservices”, identifying Kubernetes
 as a kind of operating system. I don’t think this analogy is wrong but
@@ -3594,9 +4335,9 @@ enough. Viewing it in terms of its many abstractions is far more informative.&lt
  
  <entry>
    <title>A manager cannot be a mentor&mdash;but should still give advice</title>
-   <link href="http://0.0.0.0:5000/2021/04/18/mentors-not-supervisors/"/>
+   <link href="/2021/04/18/mentors-not-supervisors/"/>
    <updated>2021-04-18T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2021/04/18/mentors-not-supervisors</id>
+   <id>/2021/04/18/mentors-not-supervisors</id>
    <content type="html">&lt;p&gt;Mentoring. Everyone thinks it’s a great idea and many claim to do it.
 Yet both formal studies and my personal observations suggest that such
 relationships are rarely sustained and often not retrospectively
@@ -3776,9 +4517,9 @@ contexts of such committees or the domain of teaching.&lt;/p&gt;
  
  <entry>
    <title>The basics of latency percentiles</title>
-   <link href="http://0.0.0.0:5000/2020/09/09/latency-basics/"/>
+   <link href="/2020/09/09/latency-basics/"/>
    <updated>2020-09-09T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/09/09/latency-basics</id>
+   <id>/2020/09/09/latency-basics</id>
    <content type="html">&lt;p&gt;Designers of distributed systems obsess over service latency. They
 forecast latencies of proposed designs, stress-test the latencies of
 systems under development, equalize latencies of
@@ -3992,9 +4733,9 @@ important concepts such as effective percentiles.&lt;/p&gt;
  
  <entry>
    <title>Extending "The Tail at Scale"</title>
-   <link href="http://0.0.0.0:5000/2020/07/24/extending-the-tail-at-scale/"/>
+   <link href="/2020/07/24/extending-the-tail-at-scale/"/>
    <updated>2020-07-24T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/07/24/extending-the-tail-at-scale</id>
+   <id>/2020/07/24/extending-the-tail-at-scale</id>
    <content type="html">&lt;p&gt;&lt;em&gt;A companion post goes into more detail on
   &lt;a href=&quot;/2020/09/09/latency-basics.html&quot;&gt;constructing the percentile function from a density function&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
 
@@ -4407,9 +5148,9 @@ far more common than their single-call percentile would indicate.&lt;/p&gt;
  
  <entry>
    <title>Guarantees vs. metrics: What the designers intend, what the clients see</title>
-   <link href="http://0.0.0.0:5000/2020/06/20/guarantees-vs-methods/"/>
+   <link href="/2020/06/20/guarantees-vs-methods/"/>
    <updated>2020-06-20T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/06/20/guarantees-vs-methods</id>
+   <id>/2020/06/20/guarantees-vs-methods</id>
    <content type="html">&lt;p&gt;In my
 &lt;a href=&quot;/2019/12/31/design-space-2020/&quot;&gt;distributed systems design space&lt;/a&gt;, I
 distinguish guarantees from metrics. A &lt;em&gt;guarantee&lt;/em&gt; is a property a
@@ -4594,9 +5335,9 @@ important.&lt;/p&gt;
  
  <entry>
    <title>Flambloozlement and the student enthusiasm for crunch mode</title>
-   <link href="http://0.0.0.0:5000/2020/04/03/flambloozlement/"/>
+   <link href="/2020/04/03/flambloozlement/"/>
    <updated>2020-04-03T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/04/03/flambloozlement</id>
+   <id>/2020/04/03/flambloozlement</id>
    <content type="html">&lt;p&gt;How do students assess the value of what they learn in class? On the
 one hand, years of attending school have made them sophisticated
 judges of teaching effectiveness: They know whether an approach is
@@ -4834,9 +5575,9 @@ principles that form the main learning outcomes of our courses.&lt;/p&gt;
  
  <entry>
    <title>How hard is it to implement replicated state machines?</title>
-   <link href="http://0.0.0.0:5000/2020/03/08/difficulty-of-state-machines/"/>
+   <link href="/2020/03/08/difficulty-of-state-machines/"/>
    <updated>2020-03-08T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/03/08/difficulty-of-state-machines</id>
+   <id>/2020/03/08/difficulty-of-state-machines</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Note: Over the past eight months, I have been working with the code for
 TenCent’s &lt;a href=&quot;https://github.com/Tencent/phxpaxos&quot;&gt;Phxpaxos&lt;/a&gt;, an
 open-source implementation of replicated state-machines, with
@@ -5234,9 +5975,9 @@ it correct for the many edge conditions and modes of partial failure.&lt;/p&gt;
  
  <entry>
    <title>Applying resilient design to my own systems</title>
-   <link href="http://0.0.0.0:5000/2020/02/13/systems-resilience-in-daily-life/"/>
+   <link href="/2020/02/13/systems-resilience-in-daily-life/"/>
    <updated>2020-02-13T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/02/13/systems-resilience-in-daily-life</id>
+   <id>/2020/02/13/systems-resilience-in-daily-life</id>
    <content type="html">&lt;p&gt;When I teach a course in modern distributed systems design, I spend a
 lot of time on topics such as engineering for resilience and
 automating production processes. It turns out that applying those big
@@ -5321,9 +6062,9 @@ than much individual activity.&lt;/p&gt;
  
  <entry>
    <title>"Distributed Systems" are not what they used to be</title>
-   <link href="http://0.0.0.0:5000/2020/02/11/meaning-of-distributed-systems/"/>
+   <link href="/2020/02/11/meaning-of-distributed-systems/"/>
    <updated>2020-02-11T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/02/11/meaning-of-distributed-systems</id>
+   <id>/2020/02/11/meaning-of-distributed-systems</id>
    <content type="html">&lt;p&gt;The phrase “distributed systems” has had several meanings over the
 last 50 years, from a mathematical topic to a style of
 engineering practice to a suite of technologies. What can
@@ -5589,9 +6330,9 @@ produce better solutions.&lt;/p&gt;
  
  <entry>
    <title>A strategy for more frequent posts</title>
-   <link href="http://0.0.0.0:5000/2020/01/29/increasing-post-frequency/"/>
+   <link href="/2020/01/29/increasing-post-frequency/"/>
    <updated>2020-01-29T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/01/29/increasing-post-frequency</id>
+   <id>/2020/01/29/increasing-post-frequency</id>
    <content type="html">&lt;p&gt;I have many incomplete threads on distributed systems. How do I
 balance my desire for complete and correct presentations with the need
 to post more frequently?&lt;/p&gt;
@@ -5640,9 +6381,9 @@ make them and instead accepting imperfections as the price of timeliness.&lt;/p&
  
  <entry>
    <title>When are "motivating" images useful in a presentation?</title>
-   <link href="http://0.0.0.0:5000/2020/01/25/motivating-images/"/>
+   <link href="/2020/01/25/motivating-images/"/>
    <updated>2020-01-25T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/01/25/motivating-images</id>
+   <id>/2020/01/25/motivating-images</id>
    <content type="html">&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; &lt;em&gt;I’m writing this post to clarify my thinking about an issue in
 presentation design. I’m using a stream-of-consciousness format,
 with little editing. You might want to skip this one if
@@ -5909,9 +6650,9 @@ but well-grounded result.&lt;/p&gt;
  
  <entry>
    <title>Figure failures (and successes!)</title>
-   <link href="http://0.0.0.0:5000/2020/01/21/figure-failures/"/>
+   <link href="/2020/01/21/figure-failures/"/>
    <updated>2020-01-21T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/01/21/figure-failures</id>
+   <id>/2020/01/21/figure-failures</id>
    <content type="html">&lt;p&gt;Well-designed figures are invaluable for presenting technical detail,
 including architectural diagrams, timing diagrams, data visualizations,
 category hierarchies, and many other forms. Yet the simplicity and
@@ -6056,9 +6797,9 @@ for.&lt;/p&gt;
  
  <entry>
    <title>A class is a story: Fitting content to sessions</title>
-   <link href="http://0.0.0.0:5000/2020/01/16/class-as-story/"/>
+   <link href="/2020/01/16/class-as-story/"/>
    <updated>2020-01-16T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/01/16/class-as-story</id>
+   <id>/2020/01/16/class-as-story</id>
    <content type="html">&lt;p&gt;Any given class is a story. It has a beginning, middle, and end. It
 arcs toward a conclusion.  The story can be deliberate and designed or
 it can be inadvertent and confused. Ultimately, the story will be
@@ -6136,9 +6877,9 @@ structure.&lt;/p&gt;
  
  <entry>
    <title>Roles vs. Silos, Contribution vs. Technology</title>
-   <link href="http://0.0.0.0:5000/2020/01/14/roles-vs-silos/"/>
+   <link href="/2020/01/14/roles-vs-silos/"/>
    <updated>2020-01-14T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/01/14/roles-vs-silos</id>
+   <id>/2020/01/14/roles-vs-silos</id>
    <content type="html">&lt;p&gt;With the developing maturity of chaos engineering techniques, I see
 people taking the job title, “Chaos Engineer”. Although I think chaos
 engineer&lt;em&gt;ing&lt;/em&gt; is a truly useful field based upon important principles,
@@ -6194,9 +6935,9 @@ descriptions serve both organization and employee best.&lt;/p&gt;
  
  <entry>
    <title>What genres of readings should be assigned to Prof. MSc. students?</title>
-   <link href="http://0.0.0.0:5000/2020/01/10/readings-in-prof-masters/"/>
+   <link href="/2020/01/10/readings-in-prof-masters/"/>
    <updated>2020-01-10T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2020/01/10/readings-in-prof-masters</id>
+   <id>/2020/01/10/readings-in-prof-masters</id>
    <content type="html">&lt;p&gt;What sort of materials should students read in a professional MSc.
 course in computing science? Journal articles? Research conference
 papers? Systems-oriented conference papers? Articles from
@@ -6446,9 +7187,9 @@ MSc. programs.&lt;/p&gt;
  
  <entry>
    <title>The service design space (2020 Edition)</title>
-   <link href="http://0.0.0.0:5000/2019/12/31/design-space-2020/"/>
+   <link href="/2019/12/31/design-space-2020/"/>
    <updated>2019-12-31T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/12/31/design-space-2020</id>
+   <id>/2019/12/31/design-space-2020</id>
    <content type="html">
 &lt;p&gt;&lt;em&gt;Post in an ongoing series on the issues constraining service design
  for datacentres. A previous post presented 2019’s
@@ -6931,9 +7672,9 @@ actual service—into a production service.&lt;/p&gt;
  
  <entry>
    <title>"Awareness" outcomes as preparation for internships</title>
-   <link href="http://0.0.0.0:5000/2019/12/16/awareness-outcomes/"/>
+   <link href="/2019/12/16/awareness-outcomes/"/>
    <updated>2019-12-16T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/12/16/awareness-outcomes</id>
+   <id>/2019/12/16/awareness-outcomes</id>
    <content type="html">&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; &lt;em&gt;Outside activities interrupted my posting here. Where did those five
 months go? I did generate a lot of potential posts on distributed
 systems, which I’ll discuss in coming posts. This post focusses
@@ -7229,9 +7970,9 @@ effective.&lt;/p&gt;
  
  <entry>
    <title>Why is distributed consensus so hard?</title>
-   <link href="http://0.0.0.0:5000/2019/06/12/why-consensus-is-hard/"/>
+   <link href="/2019/06/12/why-consensus-is-hard/"/>
    <updated>2019-06-12T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/06/12/why-consensus-is-hard</id>
+   <id>/2019/06/12/why-consensus-is-hard</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Second in a series describing Howard &amp;amp; Mortier’s generalization of distributed consensus, expressed in PlusCal. The first entry &lt;a href=&quot;/2019/05/29/distributed-consensus-intro/&quot;&gt;introduced the source papers&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
 
 &lt;p&gt;&lt;em&gt;Updated &lt;strong&gt;May 27, 2020&lt;/strong&gt; to incorporate points from
@@ -7662,9 +8403,9 @@ description of Paxos.&lt;/p&gt;
  
  <entry>
    <title>Generalized distributed consensus in PlusCal: Introduction</title>
-   <link href="http://0.0.0.0:5000/2019/05/29/distributed-consensus-intro/"/>
+   <link href="/2019/05/29/distributed-consensus-intro/"/>
    <updated>2019-05-29T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/05/29/distributed-consensus-intro</id>
+   <id>/2019/05/29/distributed-consensus-intro</id>
    <content type="html">&lt;p&gt;&lt;em&gt;First in a series describing Howard &amp;amp; Mortier’s generalization of
 distributed consensus, expressed in PlusCal. The next post describes
 &lt;a href=&quot;/2019/06/12/why-consensus-is-hard/&quot;&gt;why consensus is hard&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
@@ -7810,9 +8551,9 @@ consensus can be so challenging&lt;/a&gt;.&lt;/p&gt;
  
  <entry>
    <title>Simulation checks of the PlusCal version of Lamport's algorithm</title>
-   <link href="http://0.0.0.0:5000/2019/05/07/simulation-checks-of-pluscal-lamport/"/>
+   <link href="/2019/05/07/simulation-checks-of-pluscal-lamport/"/>
    <updated>2019-05-07T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/05/07/simulation-checks-of-pluscal-lamport</id>
+   <id>/2019/05/07/simulation-checks-of-pluscal-lamport</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Fifth in a series on using the TLA Toolbox to explore the failure
  tolerance of distributed algorithms. The previous post was a
  &lt;a href=&quot;/2019/04/15/lamport-algorithm/&quot;&gt;description of Lamport’s 1978 mutual exclusion algorithm&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
@@ -8040,9 +8781,9 @@ when its assumptions are violated.&lt;/p&gt;
  
  <entry>
    <title>Lamport's 1978 mutual exclusion algorithm in PlusCal</title>
-   <link href="http://0.0.0.0:5000/2019/04/15/lamport-algorithm/"/>
+   <link href="/2019/04/15/lamport-algorithm/"/>
    <updated>2019-04-15T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/04/15/lamport-algorithm</id>
+   <id>/2019/04/15/lamport-algorithm</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Fourth in a series on using the TLA Toolbox to explore the failure
  tolerance of distributed algorithms. The previous post was a
  &lt;a href=&quot;/2019/01/18/fairness-semantics-of-pluscal/&quot;&gt;specialized discussion of the fairness semantics of PlusCal&lt;/a&gt;. The
@@ -8471,9 +9212,9 @@ end macro
  
  <entry>
    <title>Fairness semantics of PlusCal</title>
-   <link href="http://0.0.0.0:5000/2019/01/18/fairness-semantics-of-pluscal/"/>
+   <link href="/2019/01/18/fairness-semantics-of-pluscal/"/>
    <updated>2019-01-18T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/01/18/fairness-semantics-of-pluscal</id>
+   <id>/2019/01/18/fairness-semantics-of-pluscal</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Third in a series on using the TLA Toolbox to explore the failure
  tolerance of distributed algorithms. The second post
  &lt;a href=&quot;/2019/01/03/distributed-algorithms-in-pluscal/&quot;&gt;presented some PlusCal conventions for writing distributed algorithms&lt;/a&gt;. The
@@ -8745,9 +9486,9 @@ impact.&lt;/p&gt;
  
  <entry>
    <title>Distributed algorithms in PlusCal</title>
-   <link href="http://0.0.0.0:5000/2019/01/03/distributed-algorithms-in-pluscal/"/>
+   <link href="/2019/01/03/distributed-algorithms-in-pluscal/"/>
    <updated>2019-01-03T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2019/01/03/distributed-algorithms-in-pluscal</id>
+   <id>/2019/01/03/distributed-algorithms-in-pluscal</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Second in a series on using the TLA Toolbox to explore the failure
  tolerance of distributed algorithms. The first post
  &lt;a href=&quot;/2018/10/31/exploring-distributed-algorithm-failures-using-tla-toolbox/&quot;&gt;presented the context and why the topic is important&lt;/a&gt;. The
@@ -9110,9 +9851,9 @@ syntax and explore a subtle point of the semantics of PlusCal.&lt;/p&gt;
  
  <entry>
    <title>Exploring distributed algorithm failures using TLA Toolbox</title>
-   <link href="http://0.0.0.0:5000/2018/10/31/exploring-distributed-algorithm-failures-using-tla-toolbox/"/>
+   <link href="/2018/10/31/exploring-distributed-algorithm-failures-using-tla-toolbox/"/>
    <updated>2018-10-31T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/10/31/exploring-distributed-algorithm-failures-using-tla-toolbox</id>
+   <id>/2018/10/31/exploring-distributed-algorithm-failures-using-tla-toolbox</id>
    <content type="html">&lt;p&gt;&lt;em&gt;First in a series on using the TLA Toolbox to explore the failure
  tolerance of distributed algorithms. The next post describes
  &lt;a href=&quot;/2019/01/03/distributed-algorithms-in-pluscal/&quot;&gt;conventions for distributed algorithms in PlusCal&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
@@ -9303,9 +10044,9 @@ fodder for a whole series of posts.&lt;/p&gt;
  
  <entry>
    <title>Assignments with coding only teach coding</title>
-   <link href="http://0.0.0.0:5000/2018/10/26/assignments-with-coding-only-teach-coding/"/>
+   <link href="/2018/10/26/assignments-with-coding-only-teach-coding/"/>
    <updated>2018-10-26T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/10/26/assignments-with-coding-only-teach-coding</id>
+   <id>/2018/10/26/assignments-with-coding-only-teach-coding</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Fourth in a series on designing a course on data engineering.  The
  previous post listed the
  &lt;a href=&quot;/2018/10/23/data-engineering-prerequisites/&quot;&gt;minimal operating system and networking knowlege&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
@@ -9482,9 +10223,9 @@ January 2019, so I must pick realistic goals.&lt;/p&gt;
  
  <entry>
    <title>Minimal OS and networking knowledge for a data engineering course</title>
-   <link href="http://0.0.0.0:5000/2018/10/23/data-engineering-prerequisites/"/>
+   <link href="/2018/10/23/data-engineering-prerequisites/"/>
    <updated>2018-10-23T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/10/23/data-engineering-prerequisites</id>
+   <id>/2018/10/23/data-engineering-prerequisites</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Third in a series on designing a data engineering course.  The
  previous post presented
  &lt;a href=&quot;/2018/10/18/data-engineering-learning-outcomes/&quot;&gt;draft learning outcomes&lt;/a&gt;. The
@@ -9674,9 +10415,9 @@ the
  
  <entry>
    <title>Draft learning outcomes for data engineering course</title>
-   <link href="http://0.0.0.0:5000/2018/10/18/data-engineering-learning-outcomes/"/>
+   <link href="/2018/10/18/data-engineering-learning-outcomes/"/>
    <updated>2018-10-18T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/10/18/data-engineering-learning-outcomes</id>
+   <id>/2018/10/18/data-engineering-learning-outcomes</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Second in a series about designing a professional master’s course on
  data engineering.  The first post laid out the
  &lt;a href=&quot;/2018/10/13/data-engineering-design-space/&quot;&gt;data engineering design space&lt;/a&gt;. The
@@ -9777,9 +10518,9 @@ necessarily observe them closely as the actual course unfolds.&lt;/p&gt;
  
  <entry>
    <title>The data engineering design space (2019 Edition)</title>
-   <link href="http://0.0.0.0:5000/2018/10/13/data-engineering-design-space/"/>
+   <link href="/2018/10/13/data-engineering-design-space/"/>
    <updated>2018-10-13T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/10/13/data-engineering-design-space</id>
+   <id>/2018/10/13/data-engineering-design-space</id>
    <content type="html">&lt;p&gt;&lt;em&gt;First in a series on designing a course on data engineering.  The
  next post specifies the
  &lt;a href=&quot;/2018/10/18/data-engineering-learning-outcomes/&quot;&gt;learning outcomes&lt;/a&gt;.
@@ -10094,9 +10835,9 @@ actual service—into a production service.&lt;/p&gt;
  
  <entry>
    <title>Myth-spotting</title>
-   <link href="http://0.0.0.0:5000/2018/10/03/myth-spotting/"/>
+   <link href="/2018/10/03/myth-spotting/"/>
    <updated>2018-10-03T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/10/03/myth-spotting</id>
+   <id>/2018/10/03/myth-spotting</id>
    <content type="html">&lt;p&gt;As part of a larger project, I’m reading many articles from the
 management literature. This is a very different kind of writing and
 argument than I’m used to in the technical side of computing. The
@@ -10256,9 +10997,9 @@ part for the next post.&lt;/p&gt;
  
  <entry>
    <title>The vision: A culture of effective meetings</title>
-   <link href="http://0.0.0.0:5000/2018/09/26/the-vision-a-culture-of-effective-meetings/"/>
+   <link href="/2018/09/26/the-vision-a-culture-of-effective-meetings/"/>
    <updated>2018-09-26T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/09/26/the-vision-a-culture-of-effective-meetings</id>
+   <id>/2018/09/26/the-vision-a-culture-of-effective-meetings</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Seventh and final post in a series on group decision-making, based on
 Ch. 10–11 of
 &lt;a href=&quot;https://www.amazon.com/Making-Meetings-Work-Achieving-Decisions/dp/0761927050/&quot;&gt;Making Meetings Work&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
@@ -10328,9 +11069,9 @@ some distinct differences. Stay tuned!&lt;/p&gt;
  
  <entry>
    <title>Decision sculpting: Stepping back to see the whole mosaic</title>
-   <link href="http://0.0.0.0:5000/2018/09/21/decision-sculpting/"/>
+   <link href="/2018/09/21/decision-sculpting/"/>
    <updated>2018-09-21T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/09/21/decision-sculpting</id>
+   <id>/2018/09/21/decision-sculpting</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Sixth in a series on group decision-making, based on Ch. 10–11
 of
 &lt;a href=&quot;https://www.amazon.com/Making-Meetings-Work-Achieving-Decisions/dp/0761927050/&quot;&gt;Making Meetings Work&lt;/a&gt;.
@@ -10415,9 +11156,9 @@ series on the topic of soft skills.&lt;/p&gt;
  
  <entry>
    <title>Three evidence-based books for better teaching</title>
-   <link href="http://0.0.0.0:5000/2018/09/19/three-evidence-based-books-for-better-teaching/"/>
+   <link href="/2018/09/19/three-evidence-based-books-for-better-teaching/"/>
    <updated>2018-09-19T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/09/19/three-evidence-based-books-for-better-teaching</id>
+   <id>/2018/09/19/three-evidence-based-books-for-better-teaching</id>
    <content type="html">&lt;p&gt;I’ve read many books on effective university education, covering a
 range of topics and perspectives.  An annotated bibliography of them
 all would be a &lt;em&gt;long&lt;/em&gt; post.&lt;/p&gt;
@@ -10609,9 +11350,9 @@ to avoid the traps of myths presented as received wisdom.&lt;/p&gt;
  
  <entry>
    <title>Learning decision crystallization</title>
-   <link href="http://0.0.0.0:5000/2018/09/16/learning-decision-crystallization/"/>
+   <link href="/2018/09/16/learning-decision-crystallization/"/>
    <updated>2018-09-16T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/09/16/learning-decision-crystallization</id>
+   <id>/2018/09/16/learning-decision-crystallization</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Fifth in a series on group decision-making, based on Ch. 10–11 of &lt;a href=&quot;https://www.amazon.com/Making-Meetings-Work-Achieving-Decisions/dp/0761927050/&quot;&gt;Making Meetings Work&lt;/a&gt;. The previous post
 showed &lt;a href=&quot;/2018/09/05/discussion-rounds-and-decision-crystallization/&quot;&gt;how to crystallize a decision out of a round of discussion&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
 
@@ -10730,9 +11471,9 @@ the final step,
  
  <entry>
    <title>Discussion rounds and decision crystallization</title>
-   <link href="http://0.0.0.0:5000/2018/09/05/discussion-rounds-and-decision-crystallization/"/>
+   <link href="/2018/09/05/discussion-rounds-and-decision-crystallization/"/>
    <updated>2018-09-05T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/09/05/discussion-rounds-and-decision-crystallization</id>
+   <id>/2018/09/05/discussion-rounds-and-decision-crystallization</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Fourth in a series on group decision-making, based on Ch. 10–11 of &lt;a href=&quot;https://www.amazon.com/Making-Meetings-Work-Achieving-Decisions/dp/0761927050/&quot;&gt;Making Meetings Work&lt;/a&gt;. The previous post
 showed &lt;a href=&quot;/2018/08/29/the-decision-mosaic-every-piece-in-place/&quot;&gt;how to pick the next decision element to discuss&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
 
@@ -10859,9 +11600,9 @@ why this ought to be the next item:&lt;/p&gt;
  
  <entry>
    <title>Disqus comments enabled</title>
-   <link href="http://0.0.0.0:5000/2018/09/04/disqus-enabled/"/>
+   <link href="/2018/09/04/disqus-enabled/"/>
    <updated>2018-09-04T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/09/04/disqus-enabled</id>
+   <id>/2018/09/04/disqus-enabled</id>
    <content type="html">&lt;p&gt;I have set up Disqus comments on each post. Google Analytics shows that recent posts are generating some views, so it seemed time to finally turn comments on.&lt;/p&gt;
 
 &lt;p&gt;I hope I’ve set everything up correctly but, as with any technical
@@ -10872,9 +11613,9 @@ me know at &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;te
  
  <entry>
    <title>The decision mosaic: Every piece in place</title>
-   <link href="http://0.0.0.0:5000/2018/08/29/the-decision-mosaic-every-piece-in-place/"/>
+   <link href="/2018/08/29/the-decision-mosaic-every-piece-in-place/"/>
    <updated>2018-08-29T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/08/29/the-decision-mosaic-every-piece-in-place</id>
+   <id>/2018/08/29/the-decision-mosaic-every-piece-in-place</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Third in a series on group decision-making, based on Ch. 10–11
 of
 &lt;a href=&quot;https://www.amazon.com/Making-Meetings-Work-Achieving-Decisions/dp/0761927050/&quot;&gt;Making Meetings Work&lt;/a&gt;. The
@@ -11078,9 +11819,9 @@ sequence&lt;/a&gt;.&lt;/p&gt;
  
  <entry>
    <title>Decision crystallization: Form emerging from solution</title>
-   <link href="http://0.0.0.0:5000/2018/08/24/decision-crystallization/"/>
+   <link href="/2018/08/24/decision-crystallization/"/>
    <updated>2018-08-24T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/08/24/decision-crystallization</id>
+   <id>/2018/08/24/decision-crystallization</id>
    <content type="html">&lt;p&gt;&lt;em&gt;Second in a series on group decision-making, based on Ch. 10–11
 of
 &lt;a href=&quot;https://www.amazon.com/Making-Meetings-Work-Achieving-Decisions/dp/0761927050/&quot;&gt;Making Meetings Work&lt;/a&gt;.
@@ -11121,9 +11862,9 @@ producing mediocre results?&lt;/p&gt;
  
  <entry>
    <title>Attributing causality has important practical consequences</title>
-   <link href="http://0.0.0.0:5000/2018/08/22/attributing-causality-has-important-consequences/"/>
+   <link href="/2018/08/22/attributing-causality-has-important-consequences/"/>
    <updated>2018-08-22T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/08/22/attributing-causality-has-important-consequences</id>
+   <id>/2018/08/22/attributing-causality-has-important-consequences</id>
    <content type="html">&lt;p&gt;Yesterday Matthew Zeitlin tweeted:&lt;/p&gt;
 
 &lt;blockquote class=&quot;twitter-tweet&quot; data-lang=&quot;en&quot;&gt;&lt;p lang=&quot;en&quot; dir=&quot;ltr&quot;&gt;If you uncover an interesting correlation, hoards of wonks and twitter pedants will bray that all you have is a correlation, but if you do the work to &amp;quot;show&amp;quot; causation, those same people will bury you in little detailed complaints about how you did it&lt;/p&gt;&amp;mdash; Matthew Zeitlin (@MattZeitlin) &lt;a href=&quot;https://twitter.com/MattZeitlin/status/1032064399203287040?ref_src=twsrc%5Etfw&quot;&gt;August 22, 2018&lt;/a&gt;&lt;/blockquote&gt;
@@ -11149,9 +11890,9 @@ producing mediocre results?&lt;/p&gt;
  
  <entry>
    <title>Don't let your babies grow up to be microbenchmarkers!</title>
-   <link href="http://0.0.0.0:5000/2018/08/20/dont-let-your-babies-grow-up-to-be-microbenchmarkers/"/>
+   <link href="/2018/08/20/dont-let-your-babies-grow-up-to-be-microbenchmarkers/"/>
    <updated>2018-08-20T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/08/20/dont-let-your-babies-grow-up-to-be-microbenchmarkers</id>
+   <id>/2018/08/20/dont-let-your-babies-grow-up-to-be-microbenchmarkers</id>
    <content type="html">&lt;p&gt;I never wanted to be a microbenchmarker. I was OK with a modest but
 respectable career choice, such as programming in &lt;a href=&quot;https://en.wikipedia.org/wiki/IBM_RPG_II&quot;&gt;RPG II&lt;/a&gt;
 or &lt;a href=&quot;http://www.computerhistory.org/collections/catalog/102635171&quot;&gt;IBM 1604 assembler&lt;/a&gt;.&lt;/p&gt;
@@ -11304,9 +12045,9 @@ expectations to a more realistic level.&lt;/p&gt;
  
  <entry>
    <title>The best process for effective group decisions</title>
-   <link href="http://0.0.0.0:5000/2018/08/13/the-best-process-for-group-decisions/"/>
+   <link href="/2018/08/13/the-best-process-for-group-decisions/"/>
    <updated>2018-08-13T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2018/08/13/the-best-process-for-group-decisions</id>
+   <id>/2018/08/13/the-best-process-for-group-decisions</id>
    <content type="html">&lt;p&gt;&lt;em&gt;First post in a series on group decision-making.&lt;/em&gt;&lt;/p&gt;
 
 &lt;p&gt;&lt;em&gt;The series:&lt;/em&gt;&lt;/p&gt;
@@ -11367,9 +12108,9 @@ expectations to a more realistic level.&lt;/p&gt;
  
  <entry>
    <title>The many and varied audiences for Big Data training</title>
-   <link href="http://0.0.0.0:5000/2017/08/13/the-many-and-varied-audiences-for-big-data-training/"/>
+   <link href="/2017/08/13/the-many-and-varied-audiences-for-big-data-training/"/>
    <updated>2017-08-13T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/08/13/the-many-and-varied-audiences-for-big-data-training</id>
+   <id>/2017/08/13/the-many-and-varied-audiences-for-big-data-training</id>
    <content type="html">&lt;p&gt;There’s a wide range of Big Data training on offer, from full in-person university degree programs (in the North American context, typically Master’s degrees), to certificates from online universities (such as Coursera or EdX), to short professional development courses from for-profit trainers.  A common element of the sales pitches is the presumed universality of the need.  Every discipline and nearly every profession, it is claimed, will benefit from the technologies of Big Data.  Some pitches make an even stronger claim, that incorporating data analysis is now &lt;em&gt;essential&lt;/em&gt; for success.&lt;/p&gt;
 
 &lt;p&gt;These pitches tacitly presume another form of universality: That a small suite of courses will be sufficient to cover all potential audiences. For example, the on-line courses in data analysis from Coursera fall into several distinct categories:&lt;/p&gt;
@@ -11428,9 +12169,9 @@ create a much larger number of domain-specific courses.&lt;/p&gt;
  
  <entry>
    <title>Random access to long string bodies incurs cache misses</title>
-   <link href="http://0.0.0.0:5000/2017/06/29/rand-access-long-cache-misses/"/>
+   <link href="/2017/06/29/rand-access-long-cache-misses/"/>
    <updated>2017-06-29T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/06/29/rand-access-long-cache-misses</id>
+   <id>/2017/06/29/rand-access-long-cache-misses</id>
    <content type="html">&lt;p&gt;As I &lt;a href=&quot;/2017/06/23/for-long-strings-access-order-determines-performance/&quot;&gt;described in the last post&lt;/a&gt;, shuffling the items in the source vector leaves the string handles in contiguous sequential order while introducing disorder into the sequence of string bodies. The NShuffled “data set” is really a family of 11 related data sets, differing in the fraction of their items that were shuffled.  All sets start with the same vector &lt;code&gt;src&lt;/code&gt; of 50,000 elements, then &lt;code&gt;std::shuffle()&lt;/code&gt; is run on the first &lt;i&gt;N&lt;/i&gt; items in the vector, where &lt;i&gt;N&lt;/i&gt; ranges from 0 (no items shuffled) to 50,000 (all items shuffled) in increments of 5,000. All the data sets will have 37,500 (75% of 50,000) of their source elements copied to the result vector.&lt;/p&gt;
 
 &lt;p&gt;These data sets allow us to correlate the degree of disorder in the string bodies with the execution time of the filter-and-transform algorithm.  More disorder in the string bodies produces more cache misses, slowing performance. I will use the NShuffle data sets to demonstrate this.&lt;/p&gt;
@@ -11550,9 +12291,9 @@ create a much larger number of domain-specific courses.&lt;/p&gt;
  
  <entry>
    <title>For long strings, access order determines performance</title>
-   <link href="http://0.0.0.0:5000/2017/06/23/for-long-strings-access-order-determines-performance/"/>
+   <link href="/2017/06/23/for-long-strings-access-order-determines-performance/"/>
    <updated>2017-06-23T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/06/23/for-long-strings-access-order-determines-performance</id>
+   <id>/2017/06/23/for-long-strings-access-order-determines-performance</id>
    <content type="html">&lt;p&gt;In the last post, I described several possible causes of the slowdown for long strings in the by-value version of the idioms.  I concluded the most likely actual cause was the order in which the string bodies are accessed.&lt;/p&gt;
 
 &lt;h2&gt;Structure of long strings in &lt;code&gt;libstdc++&lt;/code&gt;&lt;/h2&gt;
@@ -11641,9 +12382,9 @@ create a much larger number of domain-specific courses.&lt;/p&gt;
  
  <entry>
    <title>Sidling up to the long string slowdown</title>
-   <link href="http://0.0.0.0:5000/2017/06/14/sidling-up-to-the-long-string-slowdown/"/>
+   <link href="/2017/06/14/sidling-up-to-the-long-string-slowdown/"/>
    <updated>2017-06-14T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/06/14/sidling-up-to-the-long-string-slowdown</id>
+   <id>/2017/06/14/sidling-up-to-the-long-string-slowdown</id>
    <content type="html">&lt;p&gt;In the last post, I highlighted an anomaly in the results for filtering long strings using the by-value implementation of the loop. The usual suspect for such outcomes, heap fragmentation, didn’t seem to apply in this case. What might be the actual source of the problem?&lt;/p&gt;
 
 &lt;p&gt;The slowdown arises only for long strings, which suggests it is related to the heap, as long strings are the only form of string considered in these posts that use the heap. Unique &lt;code&gt;char const *&lt;/code&gt; strings only move pointers, while short strings, &lt;code&gt;std::string&lt;/code&gt; instances less than 16 characters, are stored in the string handle by &lt;code&gt;libstdc++&lt;/code&gt; 6.2. The degree of slowdown correlates well with the number of elements that have been moved in the source vector after it was initially created.  This suggests that the slowdown is related to some measure of the “degree of disorder” in the heap.&lt;/p&gt;
@@ -11675,9 +12416,9 @@ create a much larger number of domain-specific courses.&lt;/p&gt;
  
  <entry>
    <title>Microbenchmarks are highly sensitive to the heap context!</title>
-   <link href="http://0.0.0.0:5000/2017/06/10/microbenchmarks-are-highly-sensitive-to-the-heap-context/"/>
+   <link href="/2017/06/10/microbenchmarks-are-highly-sensitive-to-the-heap-context/"/>
    <updated>2017-06-10T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/06/10/microbenchmarks-are-highly-sensitive-to-the-heap-context</id>
+   <id>/2017/06/10/microbenchmarks-are-highly-sensitive-to-the-heap-context</id>
    <content type="html">&lt;p&gt;Over two weeks ago, I posted an article about &lt;a href=&quot;/2017/05/22/passing-stdstring-by-value-noticeably-slows-the-idioms/&quot;&gt;by-value parameters in the loop and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;transform&lt;/code&gt; idioms&lt;/a&gt;. Included in one of the plots was an anomaly that, when I considered it more closely, blew up the analysis.  In fact, I’ve spent most of the past two weeks following up on the implications of this seemingly small anomaly. Ultimately, it’s given me reason to question the reliability of microbenchmarks in a wide range of circumstances. And after two weeks of work, using a variety of tools, I remain unclear about the underlying phenomenon. I’m writing a series of posts to clarify what I’ve learned to date and to set my future agenda.&lt;/p&gt;
 
 &lt;h2&gt;The anomaly&lt;/h2&gt;
@@ -11840,9 +12581,9 @@ end:
  
  <entry>
    <title>The elegant machine code for char const *</title>
-   <link href="http://0.0.0.0:5000/2017/05/24/the-elegant-machine-code-for-char-const/"/>
+   <link href="/2017/05/24/the-elegant-machine-code-for-char-const/"/>
    <updated>2017-05-24T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/05/24/the-elegant-machine-code-for-char-const</id>
+   <id>/2017/05/24/the-elegant-machine-code-for-char-const</id>
    <content type="html">&lt;p&gt;Unique strings—null-terminated strings uniquely identified by their &lt;code&gt;char const *&lt;/code&gt;—are the simplest type considered in this series of posts. Constructing, copying, moving, and assigning these strings are trivial operations on a single pointer. No destructor code is required.&lt;/p&gt;
 
 &lt;p&gt;This simplicity was reflected in the benchmarks. Unique strings were
@@ -12004,9 +12745,9 @@ generated identical code and &lt;a href=&quot;/2017/05/22/passing-stdstring-by-v
  
  <entry>
    <title>Passing std::string by-value noticeably slows the idioms</title>
-   <link href="http://0.0.0.0:5000/2017/05/22/passing-stdstring-by-value-noticeably-slows-the-idioms/"/>
+   <link href="/2017/05/22/passing-stdstring-by-value-noticeably-slows-the-idioms/"/>
    <updated>2017-05-22T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/05/22/passing-stdstring-by-value-noticeably-slows-the-idioms</id>
+   <id>/2017/05/22/passing-stdstring-by-value-noticeably-slows-the-idioms</id>
    <content type="html">&lt;p&gt;The &lt;a href=&quot;/2017/05/19/benchmarking-the-transform-and-loop-idioms/&quot;&gt;benchmarks comparing &lt;code&gt;transform&lt;/code&gt; to a
 loop&lt;/a&gt; also highlighted the substantial contribution that copying values made to their performance. Copying costs become especially noticeable for complex types, such as standard strings too long to fit in the short string optimization.&lt;/p&gt;
 
@@ -12114,9 +12855,9 @@ loop&lt;/a&gt; also highlighted the substantial contribution that copying values
  
  <entry>
    <title>Benchmarking the transform and loop idioms</title>
-   <link href="http://0.0.0.0:5000/2017/05/19/benchmarking-the-transform-and-loop-idioms/"/>
+   <link href="/2017/05/19/benchmarking-the-transform-and-loop-idioms/"/>
    <updated>2017-05-19T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/05/19/benchmarking-the-transform-and-loop-idioms</id>
+   <id>/2017/05/19/benchmarking-the-transform-and-loop-idioms</id>
    <content type="html">&lt;p&gt;&lt;strong&gt;Update: Mon Aug 20, 2018:&lt;/strong&gt; Also see this &lt;a href=&quot;/2018/08/20/dont-let-your-babies-grow-up-to-be-microbenchmarkers/&quot;&gt;semi-rant about the limitations of microbenchmarkering&lt;/a&gt;.&lt;/p&gt;
 
 &lt;p&gt;The last posts compared the machine code generated by &lt;code&gt;transform&lt;/code&gt; and the equivalent idiom using an explicit &lt;code&gt;for&lt;/code&gt; loop and &lt;code&gt;if&lt;/code&gt; statement.  The &lt;code&gt;transform&lt;/code&gt; idiom generated more intermediate copies of the &lt;code&gt;std::string&lt;/code&gt; member than the loop.&lt;/p&gt;
@@ -12534,9 +13275,9 @@ The &lt;code&gt;transform&lt;/code&gt; idiom used &lt;code&gt;push_back()&lt;/co
  
  <entry>
    <title>Analysis of code generated from the transform idiom</title>
-   <link href="http://0.0.0.0:5000/2017/05/03/analysis-of-code-generated-from-the-transform-idiom/"/>
+   <link href="/2017/05/03/analysis-of-code-generated-from-the-transform-idiom/"/>
    <updated>2017-05-03T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/05/03/analysis-of-code-generated-from-the-transform-idiom</id>
+   <id>/2017/05/03/analysis-of-code-generated-from-the-transform-idiom</id>
    <content type="html">&lt;p&gt;The last post presented the baseline C++ code and its generated machine code. Now it’s time to compare the code generated by the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;std::transform&lt;/code&gt; idiom and see how well it fares.&lt;/p&gt;
 
 &lt;h2&gt;Removing two inefficiencies&lt;/h2&gt;
@@ -12833,9 +13574,9 @@ in the element at &lt;code class=&quot;language-plaintext highlighter-rouge&quot
  
  <entry>
    <title>Performance of the STL idiom for list comprehension: Introduction</title>
-   <link href="http://0.0.0.0:5000/2017/05/02/performance-of-the-stl-idiom-for-list-comprehension-introduction/"/>
+   <link href="/2017/05/02/performance-of-the-stl-idiom-for-list-comprehension-introduction/"/>
    <updated>2017-05-02T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/05/02/performance-of-the-stl-idiom-for-list-comprehension-introduction</id>
+   <id>/2017/05/02/performance-of-the-stl-idiom-for-list-comprehension-introduction</id>
    <content type="html">&lt;p&gt;In my &lt;a href=&quot;/2017/03/26/a-single-stl-statement-equivalent-to-the-basic-python-list-comprehension/&quot;&gt;last post&lt;/a&gt;, I promised to consider the machine code generated from the STL idiom equivalent to a basic Python list comprehension. As I proceeded, the project expanded to a broader analysis of the idiom’s performance. I am shocked at how much effort this project took.  I have spent much of the last five weeks generating and reading the output from g++ 6.2.  So. Many. Alternatives.  In this post, I’ll describe my baseline for comparison and the criteria I’ll use. In future posts, I’ll present the results.&lt;/p&gt;
 
 &lt;p&gt;All performance analyses are fraught. Conference speakers frequently argue that the gold standard is to run your actual code on your actual data, or as close to actual code and data as you can get. I think this claim is overly strong, but whatever its merits, by design this method by provides no general comparison of two approaches to writing code, only specific results for your context.&lt;/p&gt;
@@ -13040,9 +13781,9 @@ in the element at &lt;code class=&quot;language-plaintext highlighter-rouge&quot
  
  <entry>
    <title>A single STL statement equivalent to the basic Python list comprehension</title>
-   <link href="http://0.0.0.0:5000/2017/03/26/a-single-stl-statement-equivalent-to-the-basic-python-list-comprehension/"/>
+   <link href="/2017/03/26/a-single-stl-statement-equivalent-to-the-basic-python-list-comprehension/"/>
    <updated>2017-03-26T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/03/26/a-single-stl-statement-equivalent-to-the-basic-python-list-comprehension</id>
+   <id>/2017/03/26/a-single-stl-statement-equivalent-to-the-basic-python-list-comprehension</id>
    <content type="html">&lt;p&gt;In &lt;a href=&quot;/2017/03/21/the-limits-of-list-comprehensions/&quot;&gt;the last post&lt;/a&gt;, I described the structure of the basic Python list comprehension&lt;/p&gt;
 
 &lt;div class=&quot;language-plaintext highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;[expression1(var) for var in expression2 if condition(var)]
@@ -13280,9 +14021,9 @@ to building the result vector&lt;/a&gt;, though the reserve/insert-back one used
  
  <entry>
    <title>The limits of list comprehensions</title>
-   <link href="http://0.0.0.0:5000/2017/03/21/the-limits-of-list-comprehensions/"/>
+   <link href="/2017/03/21/the-limits-of-list-comprehensions/"/>
    <updated>2017-03-21T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/03/21/the-limits-of-list-comprehensions</id>
+   <id>/2017/03/21/the-limits-of-list-comprehensions</id>
    <content type="html">&lt;p&gt;I’ve spent my recent posts unfavourably comparing the STL design of containers/iterators/algorithms with Python list comprehensions and their close relatives in Haskell.  This is an unfairly restrictive way to view the STL design, which addresses a wider range of use cases than the ones addressed by list comprehensions.  But it is also unfair in that it ignores the limitations of list comprehensions themselves, limitations avoided by the more general structure provided by the STL.  In this post, I’ll start from the other direction, considering the inherent limitations of Python list comprehensions. This in turn leads to an idiom in the STL that in fact provides virtually all the functionality of basic list comprehensions, with only slightly more complex syntax.&lt;/p&gt;
 
 &lt;h2&gt;The general and basic forms of Python list comprehensions&lt;/h2&gt;
@@ -13376,9 +14117,9 @@ to building the result vector&lt;/a&gt;, though the reserve/insert-back one used
  
  <entry>
    <title>A simpler, fourth idiom for appending</title>
-   <link href="http://0.0.0.0:5000/2017/03/09/a-simpler-fourth-idiom-for-appending/"/>
+   <link href="/2017/03/09/a-simpler-fourth-idiom-for-appending/"/>
    <updated>2017-03-09T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/03/09/a-simpler-fourth-idiom-for-appending</id>
+   <id>/2017/03/09/a-simpler-fourth-idiom-for-appending</id>
    <content type="html">&lt;p&gt;This morning, I realized that there is a fourth approach to appending items to a vector that combines &lt;a href=&quot;/2017/03/07/three-idioms-for-appending-values-a-damaging-decision/&quot;&gt;elements of the first and third&lt;/a&gt;.  I’m embarrassed to have missed this one because it is a longstanding, well-understood approach that’s particularly applicable to the kinds of “list comprehension algorithms” I’m considering in this series.&lt;/p&gt;
 
 &lt;p&gt;Reviewing the output of the first method, a large proportion of the extra effort is due to the incremental &lt;em&gt;allocation&lt;/em&gt; of the vector’s data member, where the values are actually stored. In some use cases, this is the best you can do because you do not know in advance how large the result is going to be. However, in the case considered in our examples, we know exactly how many elements the result will have:  exactly as many elements as the source vector.  In such cases, we can pre-allocate a storage block of the right size and then the back insertions simply consist of moving the values into that allocated space, with no reallocations to expand the vector. This was a crucial part of the efficiency of the third idiom, using &lt;code&gt;emplace_back()&lt;/code&gt;.&lt;/p&gt;
@@ -13448,9 +14189,9 @@ Destructor for T0
  
  <entry>
    <title>Three idioms for appending values&mdash;a damaging decision?</title>
-   <link href="http://0.0.0.0:5000/2017/03/07/three-idioms-for-appending-values-a-damaging-decision/"/>
+   <link href="/2017/03/07/three-idioms-for-appending-values-a-damaging-decision/"/>
    <updated>2017-03-07T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/03/07/three-idioms-for-appending-values-a-damaging-decision</id>
+   <id>/2017/03/07/three-idioms-for-appending-values-a-damaging-decision</id>
    <content type="html">&lt;p&gt;&lt;b&gt;Update:&lt;/b&gt; See also the &lt;a href=&quot;/2017/03/09/a-simpler-fourth-idiom-for-appending/&quot;&gt;next post&lt;/a&gt;, which adds a fourth idiom and mitigates some of the criticisms in the conclusion of this post.&lt;/p&gt;
 
 &lt;p&gt;The &lt;a href=&quot;/2017/02/22/iterators-a-failure-case/&quot;&gt;STL code for squaring the positive values&lt;/a&gt;, included the following lines to create the intermediate result &lt;code&gt;t1&lt;/code&gt; containing the positive values of the original list &lt;code&gt;a&lt;/code&gt;:&lt;/p&gt;
@@ -13973,9 +14714,9 @@ Basic constructor for c3[4]
  
  <entry>
    <title>Iterators aren’t the problem, they just enable it</title>
-   <link href="http://0.0.0.0:5000/2017/03/03/iterators-arent-the-problem-they-just-enable-it/"/>
+   <link href="/2017/03/03/iterators-arent-the-problem-they-just-enable-it/"/>
    <updated>2017-03-03T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/03/03/iterators-arent-the-problem-they-just-enable-it</id>
+   <id>/2017/03/03/iterators-arent-the-problem-they-just-enable-it</id>
    <content type="html">&lt;p&gt;The post presenting the &lt;a href=&quot;/2017/02/22/iterators-a-failure-case/&quot;&gt;failure case for iterators&lt;/a&gt; contrasted this simple Python list comprehension:&lt;/p&gt;
 
 &lt;div class=&quot;language-python highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;n&quot;&gt;res&lt;/span&gt; &lt;span class=&quot;o&quot;&gt;=&lt;/span&gt; &lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;i&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;i&lt;/span&gt; &lt;span class=&quot;k&quot;&gt;for&lt;/span&gt; &lt;span class=&quot;n&quot;&gt;i&lt;/span&gt; &lt;span class=&quot;ow&quot;&gt;in&lt;/span&gt; &lt;span class=&quot;n&quot;&gt;a&lt;/span&gt; &lt;span class=&quot;k&quot;&gt;if&lt;/span&gt; &lt;span class=&quot;n&quot;&gt;i&lt;/span&gt; &lt;span class=&quot;o&quot;&gt;&amp;gt;&lt;/span&gt; &lt;span class=&quot;mi&quot;&gt;0&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;
@@ -14019,9 +14760,9 @@ Basic constructor for c3[4]
  
  <entry>
    <title>The genius insight behind iterators</title>
-   <link href="http://0.0.0.0:5000/2017/03/01/the-genius-insight-behind-iterators/"/>
+   <link href="/2017/03/01/the-genius-insight-behind-iterators/"/>
    <updated>2017-03-01T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/03/01/the-genius-insight-behind-iterators</id>
+   <id>/2017/03/01/the-genius-insight-behind-iterators</id>
    <content type="html">&lt;p&gt;The story so far:&lt;/p&gt;
 
 &lt;ol&gt;
@@ -14190,9 +14931,9 @@ I’ll return to this below.&lt;/p&gt;
  
  <entry>
    <title>Lambdas: Typical use cases</title>
-   <link href="http://0.0.0.0:5000/2017/02/25/lambdas-typical-use-cases/"/>
+   <link href="/2017/02/25/lambdas-typical-use-cases/"/>
    <updated>2017-02-25T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/02/25/lambdas-typical-use-cases</id>
+   <id>/2017/02/25/lambdas-typical-use-cases</id>
    <content type="html">&lt;p&gt;My last post, highlighting the differences between C++ lambdas and the lambdas in languages based upon functional programs, went more deeply into the weeds than I had intended. I realized too late that it cried out for examples.  The rules for declaring free variables (the member variables of the anonymous class) in C++ lambdas can seem contorted but most uses of them fall into one of a few simple types.  In this post, I want to present three simple use cases of C++ lambdas, each demonstrating a different way to use free variables.&lt;/p&gt;
 
 &lt;h2&gt;Copy-constructed constant values&lt;/h2&gt;
@@ -14260,9 +15001,9 @@ I’ll return to this below.&lt;/p&gt;
  
  <entry>
    <title>Lambdas: Sweet, sweet syntactic sugar</title>
-   <link href="http://0.0.0.0:5000/2017/02/23/lambdas-sweet-sweet-syntactic-sugar/"/>
+   <link href="/2017/02/23/lambdas-sweet-sweet-syntactic-sugar/"/>
    <updated>2017-02-23T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/02/23/lambdas-sweet-sweet-syntactic-sugar</id>
+   <id>/2017/02/23/lambdas-sweet-sweet-syntactic-sugar</id>
    <content type="html">&lt;p&gt;&lt;b&gt;Update:&lt;/b&gt; The &lt;a href=&quot;/2017/02/25/lambdas-typical-use-cases/&quot;&gt;next post&lt;/a&gt; provides recipes for common use cases of lambdas.  If parts of this post seem too abstract, you might find the examples in the next post clarify things.&lt;/p&gt;
 
 &lt;p&gt;STL iterators and algorithms really can’t be discussed without also talking about lambdas. Although the STL design predates the introduction of lambdas by almost two decades, the introduction of lambdas in C++ 2011 improved the usability of STL algorithms substantially.  I don’t have statistics but I presume that the STL algorithms now receive substantially more use due to the greater simplicity of passing callbacks as lambdas rather than instances of named classes. Lambdas are purely a matter of convenience—they introduce nothing to the language that you couldn’t do before—but by making common use cases more convenient, they effectively extend the range of use cases where calling a standard algorithm makes sense.&lt;/p&gt;
@@ -14369,9 +15110,9 @@ Following Algol, Scheme is a statically scoped programming language. Each use of
  
  <entry>
    <title>Iterators: A failure case</title>
-   <link href="http://0.0.0.0:5000/2017/02/22/iterators-a-failure-case/"/>
+   <link href="/2017/02/22/iterators-a-failure-case/"/>
    <updated>2017-02-22T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/02/22/iterators-a-failure-case</id>
+   <id>/2017/02/22/iterators-a-failure-case</id>
    <content type="html">&lt;p&gt;In my first post on iterators, I presented a case where they work well.  In this post, I’ll present a clear failure and begin discussing why the deep structure of the design leads to this failure.&lt;/p&gt;
 
 &lt;p&gt;Consider the simple Python list comprehension:&lt;/p&gt;
@@ -14420,9 +15161,9 @@ Following Algol, Scheme is a statically scoped programming language. Each use of
  
  <entry>
    <title>Iterators: One success story</title>
-   <link href="http://0.0.0.0:5000/2017/02/21/iterators-one-success-story/"/>
+   <link href="/2017/02/21/iterators-one-success-story/"/>
    <updated>2017-02-21T00:00:00+00:00</updated>
-   <id>http://0.0.0.0:5000/2017/02/21/iterators-one-success-story</id>
+   <id>/2017/02/21/iterators-one-success-story</id>
    <content type="html">
 &lt;p&gt;Iterators intrigue me because they seem to bring to C++ facilities that I’ve found congenial in other languages. I’ve spent some time in Haskell and a lot of time in Python, which both support &lt;a href=&quot;https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions&quot;&gt;list comprehensions&lt;/a&gt;. I’ve also enjoyed the limited amount of C# &lt;a href=&quot;https://msdn.microsoft.com/en-us/library/bb397933.aspx&quot;&gt;Language-Integrated Query (LINQ)&lt;/a&gt; programming that I’ve done.&lt;/p&gt;
 
